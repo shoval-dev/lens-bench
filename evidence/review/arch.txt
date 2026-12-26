@@ -1,0 +1,66 @@
+aarch64
+{
+  rev: 'acf1510bf7773b54cdc80e9a75913db7cd4389d6',
+  arch: 'arm64',
+  node: 'v22.14.0',
+  endian: 'LE',
+  supported: true,
+  raw: true
+}
+Viltrox { grids: 60, simd: 60, rays: 31851, valid: 22459, panels: 12 }
+Total { grids: 67, simd: 62, rays: 41772, valid: 32066, panels: 19 }
+{
+  base: 'acf1510bf7773b54cdc80e9a75913db7cd4389d6',
+  arch: 'arm64',
+  rows: 6,
+  rays: 768,
+  hits: 390,
+  slices: 2,
+  checks: 131,
+  accepted: 58,
+  oblique: 26
+}
+arm
+{
+  rev: 'acf1510bf7773b54cdc80e9a75913db7cd4389d6',
+  arch: 'arm',
+  node: 'v22.14.0',
+  endian: 'LE',
+  supported: true,
+  raw: true
+}
+Viltrox { grids: 60, simd: 60, rays: 31851, valid: 22459, panels: 12 }
+Total { grids: 67, simd: 62, rays: 41772, valid: 32066, panels: 19 }
+{
+  base: 'acf1510bf7773b54cdc80e9a75913db7cd4389d6',
+  arch: 'arm',
+  rows: 6,
+  rays: 768,
+  hits: 390,
+  slices: 2,
+  checks: 131,
+  accepted: 58,
+  oblique: 26
+}
+s390x
+{
+  rev: 'acf1510bf7773b54cdc80e9a75913db7cd4389d6',
+  arch: 's390x',
+  node: 'v22.14.0',
+  endian: 'BE',
+  supported: false,
+  raw: true
+}
+Viltrox { grids: 60, simd: 0, rays: 31851, valid: 22459, panels: 12 }
+Total { grids: 67, simd: 0, rays: 41772, valid: 32066, panels: 19 }
+{
+  base: 'acf1510bf7773b54cdc80e9a75913db7cd4389d6',
+  arch: 's390x',
+  rows: 6,
+  rays: 768,
+  hits: 390,
+  slices: 2,
+  checks: 131,
+  accepted: 58,
+  oblique: 26
+}
