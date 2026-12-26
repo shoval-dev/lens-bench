@@ -142,7 +142,7 @@ async function main() {
   try {
     console.log(JSON.stringify({engine,browser:browser.version(),arch:process.arch,rev,rounds,repeat}));
     if(flag('lifecycle')) return await lifecycle(browser);
-    if(flag('faults')) return await compare(browser,{...sample,...small},['base','404','invalid','slow','csp','js','simd'],1,1);
+    if(flag('faults')) return await compare(browser,{...sample,...small},['base','404','invalid','slow','csp','js','simd'],1,2);
     for(const opts of flag('matrix')?matrix:[{}]) {
       await compare(browser,{...sample,...opts},flag('ablate')?['base','js','simd']:['base','simd']);
     }

@@ -3853,7 +3853,7 @@
      Worker 逐格追迹、逐格铺成辐照度图发回来，进度条按步数走，格子算完一格画一格。 */
   var SPOT = { worker: null, prep: null, meta: null, t0: 0, seq: 0, hasImg: false, busy:false, backend:null, workerGeneration:0, loading:null };
   function spotWorkerMain() {
-    var gpuPromise = null, gpuReady = false, binary = null;
+    var gpuPromise = null, gpuReady = false, simdRequested = false, simdBytes = null;
     function gpuBackend() {
       if (!gpuPromise) {
         gpuPromise = SPOTGPU.create(OPT).then(function (backend) {
@@ -3924,10 +3924,13 @@
       var backend = OPT, engine = 'JavaScript', persistent = m.backend === 'gpu';
       send({type:'phase',phase:persistent?(gpuReady?'复用 GPU 计算设备…':'等待 GPU 着色器编译…'):'准备光学系统…'});
       if (persistent) { backend = await gpuBackend(); engine = 'WebGPU（单精度）'; }
-      // 下载与光学准备重叠；可选模块缺失或网络慢时，不阻塞原来的 JS 追迹。
-      if (m.simdUrl && !binary && typeof fetch === 'function') binary = fetch(m.simdUrl).then(function (r) {
-        return r.ok ? r.arrayBuffer() : null;
-      }).catch(function () { return null; });
+      // 下载与光学准备重叠。只有首次请求最多额外等 100 ms；迟到的模块留给下次用。
+      var download;
+      if (m.simdUrl && !simdRequested && typeof fetch === 'function') {
+        simdRequested = true;
+        download = fetch(m.simdUrl).then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+          .then(function (bytes) { simdBytes = bytes; }).catch(function () {});
+      }
       try {
       send({type:'phase',phase:'搜索焦前 / 焦后物距…'});
       var p = OPT.parsePrescription(m.tx);
@@ -3975,9 +3978,8 @@
           ctx.depths[di].fields[fi].grids = [];              // 铺完就释放
         }
       };
-      var accel = { bytes: binary && await Promise.race([
-        binary, new Promise(function (resolve) { setTimeout(resolve, 100, null); })
-      ]) };
+      if (download) await Promise.race([download, new Promise(function (resolve) { setTimeout(resolve, 100); })]);
+      var accel = { bytes: m.simdUrl && simdBytes };
       var pool = m.threads > 1 && m.subSrc && typeof Worker !== 'undefined' ? cpuPool(m.subSrc, m.threads) : null;
       if (pool) {
         // 每格（物距 × 视场 × 波长）的随机种子只跟格子编号有关，分给哪个线程、谁先算完都不影响结果——和单线程逐位相同
