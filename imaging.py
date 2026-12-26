@@ -75,5 +75,5 @@ preview = tap(preview, '<script src="data/index.js"></script>', '''
 window.SHOT_SCENES_INDEX = {scenes: []};
 if (!location.hash) history.replaceState(null, '', '#' + btoa(JSON.stringify({v:2,id:'viltrox-af-35mm-f1-2-lab',cfg:0,objd:3000})));
 </script>''')
-put('preview.html', preview)
+put('preview-v2.html', preview)
 put('imaging-refs.js', 'const imagingRefs=' + json.dumps([base, new]) + ';\n')
