@@ -1329,7 +1329,9 @@ var OPT = (function () {
       var one = function (j) {
         var r = launchAp(sys, th, EX[j], EY[j], T.lams[LI[j]], ignoreAp, apL);
         if (!r) { O.OK[j] = 0; return; }
-        O.OK[j] = 1; O.X[j] = r.x; O.Y[j] = r.y; O.PX[j] = r.P[0]; O.PY[j] = r.P[1]; O.PZ[j] = r.P[2];
+        O.OK[j] = 1; O.X[j] = r.x; O.Y[j] = r.y;
+        if (!O.PX) return;
+        O.PX[j] = r.P[0]; O.PY[j] = r.P[1]; O.PZ[j] = r.P[2];
         O.DX[j] = r.D[0]; O.DY[j] = r.D[1]; O.DZ[j] = r.D[2]; O.OPL[j] = r.opl; O.APM[j] = r.apMax; O.API[j] = r.apIdx;
       };
       if (!fieldOk(th)) { for (j = 0; j < n; j++) one(j); return; }
@@ -1347,6 +1349,7 @@ var OPT = (function () {
           if (bST[j] !== 0 || Math.abs(bDZ[j]) < 1e-12) { O.OK[o] = 0; continue; }
           var tt = (zI - bPZ[j]) / bDZ[j];
           O.OK[o] = 1; O.X[o] = bPX[j] + tt * bDX[j]; O.Y[o] = bPY[j] + tt * bDY[j];
+          if (!O.PX) continue;
           O.PX[o] = bPX[j]; O.PY[o] = bPY[j]; O.PZ[o] = bPZ[j]; O.DX[o] = bDX[j]; O.DY[o] = bDY[j]; O.DZ[o] = bDZ[j];
           O.OPL[o] = bOPL[j] + 0 + (finite ? 0 : (0 * bSX[j] + F.s1 * bSY[j]));
           O.APM[o] = bAPM[j]; O.API[o] = bAPI[j];
@@ -1646,6 +1649,13 @@ var OPT = (function () {
     return pts;
   }
 
+  // 仅缓存 MTF 内部只读的网格，不能复用公开的 pupilGrid 返回值。
+  var mtfGridN, mtfGridPts;
+  function mtfGrid(n) {
+    if (!mtfGridPts || mtfGridN !== n) { mtfGridPts = pupilGrid(n); mtfGridN = n; }
+    return mtfGridPts;
+  }
+
   /* ---------- 波前双线性取样（等效椭圆瞳内的归一化坐标 u,v ∈ 单位圆）---------- */
   function wAt(Wd, N, u, v) {
     if (u * u + v * v > 1) return null;
@@ -1657,6 +1667,9 @@ var OPT = (function () {
         return (1 - a) * (1 - b) * Wd.w[k00] + a * (1 - b) * Wd.w[k10] +
                (1 - a) * b * Wd.w[k01] + a * b * Wd.w[k11];
     }
+    return wEdge(Wd, N, i0, j0, a, b);
+  }
+  function wEdge(Wd, N, i0, j0, a, b) {
     // 瞳缘 2×2 模板不完整时，用可用角点做权重归一化的双线性。
     // 原来退回最近邻，会把最多半格的坐标误差当成波前差 —— PV 大的视场上足以造成
     // 几个弧度的相位噪声，正是 MTF-视场曲线抖动的主因。
@@ -1716,8 +1729,8 @@ var OPT = (function () {
   }
 
   function mtfVsField(sys, opt) {
-    var N = opt.nGrid, grid = pupilGrid(N), h = sys.epd / 2;
     var diff = opt.mtfMode === 'diff';
+    var N = opt.nGrid, grid = diff ? null : mtfGrid(N);
     var fields = mtfFieldList(opt), nF = fields.length;
     var freqs = opt.freqs, wl = opt.lambdas;
     var useAim = sys.aiming, hs = useAim ? sys.surfaces[sys.stopIdx].sd : 0;
@@ -1802,12 +1815,12 @@ var OPT = (function () {
           }
         G = 1 + Math.min(sMax, 1.05) + 2 / N;
         NN = Math.max(N, Math.round(N * G));        // 采样密度保持不变
-        gridF = pupilGrid(NN);
+        gridF = mtfGrid(NN);
       }
       var rIn = 1 / (G * G);                        // 瞳在网格坐标里的半径平方
-      var xs = [], ys = [], ws = [], sumW = 0, cx = 0, cyc = 0, nTraced = 0, nHit = 0;
+      var sumW = 0, cx = 0, cyc = 0, nTraced = 0, nHit = 0;
       var store = diff ? wl.map(function () {
-        return { w: new Float64Array(NN * NN), ok: new Uint8Array(NN * NN), R: [], idx: [], inP: [] };
+        return { w: new Float64Array(NN * NN), ok: new Uint8Array(NN * NN), base: null, lo: 1e30, hi: -1e30 };
       }) : null;
 
       // 先把整张网格成批瞄准（主波长），再把通的瞳点 × 各波长成批追到像面；下面按「网格点、再波长」的原顺序取结果
@@ -1820,7 +1833,10 @@ var OPT = (function () {
       BB.pupil(th, lam0, ng, GU, GV, GX, GY, GK);
       var nR = 0;
       for (g = 0; g < ng; g++) if (GK[g]) nR += nl;
-      var RX = new Float64Array(nR), RY = new Float64Array(nR), RL = new Int32Array(nR), RO = batchOut(nR), k0 = 0;
+      var RX = new Float64Array(nR), RY = new Float64Array(nR), RL = new Int32Array(nR), k0 = 0;
+      // 几何 MTF 只用像面落点。按原顺序原地压紧有效样本（nHit ≤ k0），不覆盖尚未读取的光线。
+      var RO = diff ? batchOut(nR) : { OK: new Uint8Array(nR), X: new Float64Array(nR), Y: new Float64Array(nR) };
+      var xs = RO.X, ys = RO.Y, ws = new Float64Array(nR);
       for (g = 0; g < ng; g++) if (GK[g]) for (var l0 = 0; l0 < nl; l0++) { RX[k0] = GX[g]; RY[k0] = GY[g]; RL[k0] = l0; k0++; }
       BB.launch(th, nR, RX, RY, RL, diff, null, RO);
       k0 = 0;
@@ -1831,11 +1847,9 @@ var OPT = (function () {
         rayCount += wl.length;
         if (!GK[g]) continue;
         for (var li = 0; li < wl.length; li++, k0++) {
-          if (!RO.OK[k0]) continue;
-          if (diff) { store[li].R.push(k0); store[li].idx.push(gridF[g][2]); store[li].inP.push(inP ? 1 : 0); }
-          if (!inP) continue;                       // 外圈只供波前插值，不进光斑
+          if (!RO.OK[k0] || !inP) continue;                       // 外圈只供波前插值，不进光斑
           var w = wl[li].w, rx = RO.X[k0], ry = RO.Y[k0];
-          nHit++; xs.push(rx); ys.push(ry); ws.push(w);
+          xs[nHit] = rx; ys[nHit] = ry; ws[nHit++] = w;
           sumW += w; cx += w * rx; cyc += w * ry;
         }
       }
@@ -1847,14 +1861,14 @@ var OPT = (function () {
       cx /= sumW; cyc /= sumW;
       row.imgH = Math.abs(cyc);
       var s2 = 0;
-      for (var m = 0; m < ys.length; m++) { var dx = xs[m] - cx, dy = ys[m] - cyc; s2 += ws[m] * (dx * dx + dy * dy); }
+      for (var m = 0; m < nHit; m++) { var dx = xs[m] - cx, dy = ys[m] - cyc; s2 += ws[m] * (dx * dx + dy * dy); }
       row.rms = Math.sqrt(s2 / sumW) * 1000;
 
       if (!diff) {
         for (var q2 = 0; q2 < freqs.length; q2++) {
           var nu = freqs[q2], k = 2 * Math.PI * nu;
           var reT = 0, imT = 0, reS = 0, imS = 0;
-          for (var m2 = 0; m2 < ys.length; m2++) {
+          for (var m2 = 0; m2 < nHit; m2++) {
             var pT = k * (ys[m2] - cyc), pS = k * (xs[m2] - cx), wm = ws[m2];
             reT += wm * Math.cos(pT); imT -= wm * Math.sin(pT);
             reS += wm * Math.cos(pS); imS -= wm * Math.sin(pS);
@@ -1872,26 +1886,28 @@ var OPT = (function () {
         if (Math.abs(Rref) > 1e5) Rref = Rref < 0 ? -1e5 : 1e5;   // 像方近远心：参考球退化成近平面
         if (Math.abs(Rref) < 1) Rref = Rref < 0 ? -1 : 1;
         var zRef = sys.zImg - Rref, sgnR = Rref < 0 ? -1 : 1;
-        for (var li2 = 0; li2 < wl.length; li2++) {
-          var St = store[li2], base = null;
-          for (var t2 = 0; t2 < St.idx.length; t2++) {
-            var rk = St.R[t2], tR = (zRef - RO.PZ[rk]) / RO.DZ[rk];
-            var ddx = cx - (RO.PX[rk] + tR * RO.DX[rk]), ddy = cyc - (RO.PY[rk] + tR * RO.DY[rk]), ddz = Rref;
-            var opd = RO.OPL[rk] + tR + sgnR * Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
-            if (base === null) base = opd;
-            St.w[St.idx[t2]] = opd - base; St.ok[St.idx[t2]] = 1;
+        // 重走相同的瞳点/波长下标，不另存每条光线的三张索引表。每个波长的第一个有效点仍作活塞参考。
+        k0 = 0;
+        for (g = 0; g < ng; g++) if (GK[g]) {
+          var pt = gridF[g], inside = pt[0] * pt[0] + pt[1] * pt[1] <= rIn + 1e-12;
+          for (var li2 = 0; li2 < nl; li2++, k0++) {
+            if (!RO.OK[k0]) continue;
+            var St = store[li2], tR = (zRef - RO.PZ[k0]) / RO.DZ[k0];
+            var ddx = cx - (RO.PX[k0] + tR * RO.DX[k0]), ddy = cyc - (RO.PY[k0] + tR * RO.DY[k0]);
+            var opd = RO.OPL[k0] + tR + sgnR * Math.sqrt(ddx * ddx + ddy * ddy + Rref * Rref);
+            if (St.base === null) St.base = opd;
+            var wave = opd - St.base;
+            St.w[pt[2]] = wave; St.ok[pt[2]] = 1;
+            if (inside) { // 外圈仅供插值，PV 只统计瞳内
+              if (wave < St.lo) St.lo = wave;
+              if (wave > St.hi) St.hi = wave;
+            }
           }
         }
         var pvMax = 0;
         for (var lp = 0; lp < wl.length; lp++) {
-          // PV 只统计瞳内：多采的那一圈在渐晕之外，波前在那里可以大到几十波，
-          // 拿它报 PV 会把「瞳网格够不够」的判断带偏
-          var Sp = store[lp], lo = 1e30, hi = -1e30;
-          for (var tp = 0; tp < Sp.idx.length; tp++) {
-            if (!Sp.inP[tp]) continue;
-            var vv2 = Sp.w[Sp.idx[tp]]; if (vv2 < lo) lo = vv2; if (vv2 > hi) hi = vv2;
-          }
-          if (hi > lo) pvMax = Math.max(pvMax, (hi - lo) / (wl[lp].nm / 1e6));
+          var Sp = store[lp];
+          if (Sp.hi > Sp.lo) pvMax = Math.max(pvMax, (Sp.hi - Sp.lo) / (wl[lp].nm / 1e6));
         }
         row.wpv = pvMax;
         for (var q3 = 0; q3 < freqs.length; q3++) {
