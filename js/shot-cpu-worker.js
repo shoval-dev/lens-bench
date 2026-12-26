@@ -334,6 +334,8 @@ var SHOT_CPU_WORKER_MAIN = function () {
   var _L_isRefr = null, _L_muTable = null, _L_nTable = null, _L_lambdasMm = null;
   var _V_on = 0, _V_etx = 0.0, _V_ety = 1.0, _V_ct = 0.0, _V_irt = 0.0, _V_irs = 0.0;
 
+  var _L_plainRefraction = new Uint8Array(0);
+
   function bindLensState(lens, usePolOverride) {
     _L_ns = lens.ns | 0;
     _L_nWl = (lens.nWl | 0) || 128;
@@ -368,6 +370,12 @@ var SHOT_CPU_WORKER_MAIN = function () {
     _L_rCirc2 = +lens.rCirc2 || (_L_stopR * _L_stopR);
     _L_zImager = +lens.zImager;
     _L_usePol = (usePolOverride !== undefined ? (usePolOverride ? 1 : 0) : (lens.usePol ? 1 : 0));
+    // 切片内不变的条件只判一次；光阑、内遮挡、DOE、偏振仍走通用路径。
+    if (_L_plainRefraction.length < _L_ns) _L_plainRefraction = new Uint8Array(_L_ns);
+    for (var s = 0; s < _L_ns; s++) {
+      _L_plainRefraction[s] = !_L_usePol && s !== _L_istop && _L_isRefr && _L_isRefr[s] &&
+        !(_L_doeCount && _L_doeCount[s]) && !(_L_minSd2 && _L_minSd2[s] > 0) ? 1 : 0;
+    }
   }
 
   function traceOneRayFP64(px, py, pz, dx, dy, dz, tShiftS0, iwl) {
@@ -438,6 +446,20 @@ var SHOT_CPU_WORKER_MAIN = function () {
           qy = py + ts * dy;
           qz = pz + ts * dz;
           r2 = qx * qx + qy * qy;
+          // 普通折射球面：沿用下方的法线和 Snell 算式，省去其余面型的分派。
+          if (_L_plainRefraction[s]) {
+            if (sd2[s] > 0 && r2 > sd2[s]) return RAY_CLIP;
+            var nx = c * qx, ny = c * qy, nz = c * qz - 1.0;
+            var ci = -(dx * nx + dy * ny + dz * nz);
+            if (ci < 0) { nx = -nx; ny = -ny; nz = -nz; ci = -ci; }
+            var mu = muTable[s * nWl + iwl];
+            var ct2 = 1.0 - mu * mu * (1.0 - ci * ci);
+            if (ct2 < 0.0) return RAY_TIR;
+            var kSnell = mu * ci - Math.sqrt(ct2);
+            dx = mu * dx + kSnell * nx; dy = mu * dy + kSnell * ny; dz = mu * dz + kSnell * nz;
+            px = qx; py = qy; pz = qz;
+            continue;
+          }
         }
       } else {
         var K = conic ? conic[s] : 0.0;
