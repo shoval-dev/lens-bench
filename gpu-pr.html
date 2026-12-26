@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Spot WebGPU 独立补丁对照 · Lens Bench</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script defer src="gpu.js?v=b97ec5a" data-pr="b97ec5a"></script>
+</head>
+<body>
+<header><nav><div class="logo"><img src="mark.svg" width="31" height="31" alt="">Lens Bench <span>/</span> <small>性能实验室</small></div>
+<div class="links"><a href="https://github.com/shoval-dev/lens-bench/blob/gh-pages/evidence/spot-gpu/b97ec5a/README.md">实测报告 ↗</a><a href="https://github.com/shoval-dev/lens-bench/tree/b97ec5a18925d38bd5eb4b4755d158a8da81b728">源码 ↗</a></div></nav></header>
+<main>
+<section class="hero">
+  <div><div class="kicker">SPOT DIAGRAM &nbsp; / &nbsp; WEBGPU · PR b97ec5a</div>
+  <h1>Spot WebGPU 补丁对照</h1>
+  <p>对照上游 acf1510 与独立补丁 b97ec5a，不含其他性能改动。<br>用原版 JS 逐格核对外径、RMS 和透过率，单独记录 CPU 回退。<br><a href="https://github.com/shoval-dev/lens-bench/tree/gh-pages/evidence/spot-gpu/b97ec5a">查看 13 组复测和故障回退记录 →</a></p></div>
+  <svg class="optics" viewBox="0 0 345 136" fill="none" aria-hidden="true">
+    <defs><pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".75" fill="#c9d6e5"/></pattern></defs>
+    <rect width="345" height="136" fill="url(#dots)"/>
+    <g stroke="#8095ad" stroke-dasharray="4 4"><path d="M6 68H333M297 19V116"/></g>
+    <g fill="#e1edf9" stroke="#51739b" stroke-width="1.4">
+      <path d="M91 12Q54 68 91 124H105Q120 68 105 12Z"/><path d="M121 22Q135 68 121 114H143Q128 68 143 22Z"/>
+      <path d="M174 28Q150 68 174 108H184V28Z"/><path d="M193 28V108H205Q230 68 205 28Z"/></g>
+    <g stroke-width="1.4" stroke-linejoin="round"><path stroke="#1663c7" d="M12 25H84L108 31 124 36 139 34 171 38 184 42 194 43 212 48 297 68 333 76M12 111H84L108 105 124 100 139 102 171 98 184 94 194 93 212 88 297 68 333 60"/>
+    <path stroke="#159082" d="M12 46H75L112 50 127 52 137 51 165 52 184 55 193 55 216 58 297 68 333 72M12 90H75L112 86 127 84 137 85 165 84 184 81 193 81 216 78 297 68 333 64"/></g>
+    <circle cx="297" cy="68" r="10" stroke="#1966c8"/><circle cx="297" cy="68" r="3.5" fill="#1966c8"/>
+  </svg>
+</section>
+<section class="card setup" aria-label="测试参数">
+  <div class="caps" id="caps"></div>
+  <div class="form">
+    <label>测试场景<select id="scenario">
+      <option value="standard">标准 · Viltrox AF 35mm F1.2 LAB</option>
+      <option value="quick">快速 · Viltrox AF 35mm F1.2 LAB</option>
+      <option value="near">近摄 1 m · Viltrox AF 35mm F1.2 LAB</option>
+      <option value="sony">广角 · Sony FE 12–24mm F2.8 GM</option>
+      <option value="heavy">高负载 · Viltrox AF 35mm F1.2 LAB</option>
+    </select></label>
+    <label>轮数<select id="rounds"><option value="1">1 轮 · 试跑</option><option value="2" selected>2 轮 · 正反序</option><option value="4">4 轮 · 正反序</option></select></label>
+    <label>每轮生成<select id="repeat"><option value="2">首次 + 1 次重复</option><option value="3">首次 + 2 次重复</option></select></label>
+    <button type="button" id="start"><span>▶</span> 开始对比</button>
+  </div>
+  <div class="settings" id="settings"></div>
+  <div class="track"><div id="progress"></div></div>
+  <div class="status"><span id="status" role="status">准备就绪。测试时请保持此页面在前台。</span><span id="count"></span></div>
+  <noscript>需要启用 JavaScript 才能运行测试。</noscript>
+</section>
+<section class="results" aria-labelledby="heading">
+  <div class="heading"><h2 id="heading">本机结果</h2><button id="download" type="button" disabled>↓ 导出 JSON</button></div>
+  <div class="card">
+    <div class="row titles"><span>版本 / 提交</span><span>首次耗时</span><span>重复耗时</span><span>读数差异</span><span>复算光线</span></div>
+    <div id="rows"></div>
+    <div id="summary">以原版 GPU 为速度基线。每轮新开页面，耗时取中位数；回退 CPU 不计入 GPU 成绩。</div>
+  </div>
+  <details id="samples" hidden><summary>查看每次耗时与实际引擎</summary><div id="sampleList"></div></details>
+</section>
+<section class="methods">
+  <h2>如何解读结果</h2>
+  <details open><summary>哪些步骤用了双精度？</summary><p>混合版用 CPU 双精度搜索物距、建立瞄准表，再用 GPU 单精度批量追迹。临界光线在统计和成图前由 CPU 重新追迹，仍以 FP32 写回。CPU 合并统计量，抽检 8×8 个格点并复核外径候选。接近整数显示分界的 RMS 另用原版 JS 重算主波长。复核失败会整张回退。这里没有把 GPU 当作原生 FP64，也不测试实拍渲染。</p></details>
+  <details><summary>读数一致等于光线完全一致吗？</summary><p>不是。读数差异按界面显示的精度统计：D、RMS 取整数微米，T 保留两位。原始数值的最大绝对差另列；导出 JSON 可查看每格结果。未检查每条光线或像素，不代表实物测量。</p></details>
+  <details><summary>如何计时？</summary><p>先跑原版 JS，再交替运行两套 GPU。计时从点击生成到 Worker 返回 done，包括初始化、光学准备、计算和逐格提交，不含页面初载或最终屏幕合成。首次不是清空驱动缓存后的首次。请保持页面前台；所有数据只在本地计算。</p><p><a href="https://github.com/shoval-dev/lens-bench/blob/gh-pages/evidence/spot-gpu/b97ec5a/README.md">复测报告和原始记录</a></p></details>
+</section>
+<footer><a href="https://github.com/anvcor/lens-bench">原作 · anvcor/lens-bench</a><span>独立测试页 · 非上游站点</span><a href="https://github.com/shoval-dev/lens-bench/tree/gh-pages">测试页源码 · GPL-3.0</a></footer>
+</main>
+</body></html>

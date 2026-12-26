@@ -1,7 +1,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const base = 'acf1510bf7773b54cdc80e9a75913db7cd4389d6';
-const rev = '9cff978252d22055ee5d3545733a8b28550d72bd';
+const rev = document.currentScript.dataset.pr === 'b97ec5a'
+  ? 'b97ec5a18925d38bd5eb4b4755d158a8da81b728'
+  : '9cff978252d22055ee5d3545733a8b28550d72bd';
 const names = ['原版 JS','原版 WebGPU','混合精度 WebGPU'];
 const standard = {id:'viltrox-af-35mm-f1-2-lab',R:100000,nf:6,px:400,wl:'all',um:600};
 const quick = {...standard,R:20000,nf:4,px:320,wl:'pri'};
