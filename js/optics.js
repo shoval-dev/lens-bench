@@ -2911,18 +2911,67 @@ var OPT = (function () {
     }
     return ctx;
   }
+  /* 可选的 Spot 专用批追迹（tools/spot-simd.c）。每个 Worker 独占实例；不依赖 CPU 型号或共享内存。
+     沿用 bTable 的面型、折射率和系数；特殊系统和不支持 SIMD 的运行时仍走 batchBind。 */
+  function spotSIMD(accel, sys, th, lam, ap, cap) {
+    var angle = th * Math.PI / 180, cs = Math.cos(angle), finite = sys.zObj != null;
+    var dz = finite ? sys.zEP - sys.zObj : 0;
+    if (cs < WIDE_COS || (finite && !(dz > 0)) || cap % 2) return null;
+    var T = bTable(sys, [lam]);
+    if (T.bad || T.MD.includes(0)) return null;
+    try {
+      if (!accel.wasm) {
+        if (!new Uint8Array(new Uint16Array([1]).buffer)[0]) return null; // Wasm 内存为小端
+        accel.wasm = new WebAssembly.Instance(new WebAssembly.Module(accel.bytes)).exports;
+      }
+      var w = accel.wasm, base = w.__heap_base.value, ptr = base + 5 * cap * 8;
+      var size = 9 * T.ns + T.AS.length, extra = ptr + size * 8 - w.memory.buffer.byteLength;
+      if (extra > 0) w.memory.grow(Math.ceil(extra / 65536));
+      var table = new Float64Array(w.memory.buffer, ptr, size);
+      for (var i = 0; i < T.ns; i++) {
+        var sd = T.SD[i] * 1.0000001, sd2 = !ap && sd === sd ? sd * sd : Number.MAX_VALUE;
+        table.set([T.MD[i], T.ZV[i], T.C[i], T.K[i], (i ? T.NT[i-1] : 1) / T.NT[i],
+                   (ap && ap[i]) || 0, sd2, T.NA[i], 9 * T.ns + T.OA[i]], 9 * i);
+      }
+      table.set(T.AS, 9 * T.ns);
+      function lane(k) { return new Float64Array(w.memory.buffer, base + k * cap * 8, cap); }
+      var ex = lane(0), ey = lane(1), x = lane(2), y = lane(3), status = lane(4);
+      var aux = finite ? -Math.tan(angle) * dz : (sys.zEP - sys.zStart) / cs;
+    } catch (_) { accel.bytes = null; return null; }
+    // 直接用 Wasm 内存攒瞳点和读落点；奇数尾批的最后一对只取第一条。
+    function trace(n) {
+      try {
+        w.trace(ptr, T.ns, ex.byteOffset, ey.byteOffset, x.byteOffset, y.byteOffset, status.byteOffset,
+                n, +finite, finite ? sys.zObj : sys.zStart, dz, aux, Math.sin(angle), cs, sys.zImg);
+      } catch (_) { accel.bytes = null; return false; }
+      accel.used = true;
+      for (var k = 0; k < n; k++) {
+        if (status[k] !== 2) continue; // 特殊求交 / 牛顿未收敛：和 bTrace 一样，整条重追
+        var r = launchAp(sys, th, ex[k], ey[k], lam, !!ap, ap);
+        status[k] = 0;
+        if (r && !(ap && r.apMax > 1.0000001)) { status[k] = 1; x[k] = r.x; y[k] = r.y; }
+      }
+      return true;
+    }
+    // 模块内部已检查真实通光；APM 保持为零，复用原有的落点写入循环。
+    return { ex: ex, ey: ey, trace: trace, OK: status, X: x, Y: y, APM: new Float64Array(cap) };
+  }
   /* 追一个（物距 × 视场 × 波长）：约 R 个分层随机瞳点。结果存进 ctx，也返回。 */
-  function spotTrace(ctx, di, fi, li) {
+  function spotTrace(ctx, di, fi, li, accel) {
     var row = ctx.depths[di], F = row.fields[fi], lam = ctx.lam[li];
     var side = Math.max(4, Math.round(Math.sqrt(ctx.R * 4 / Math.PI)));
     var rnd = mulberry32(0x5eed + di * 7919 + fi * 104729 + li * 1299709);
     var cap = side * side, xs = new Float32Array(cap), ys = new Float32Array(cap), n = 0, nIn = 0;
     /* 成批追迹（12-13）：瞳点照原顺序攒 CH 条一批，瞄准仍逐条查表（aimLookup，查不到才逐条瞄准），追迹成批；
        每条光线和逐条的 spotRay 逐位相同，落点按原顺序写进 xs / ys */
-    var ap = ctx.ap, CH = 4096, B = batchBind(row.s, [lam]), cEX = new Float64Array(CH), cEY = new Float64Array(CH);
-    var cLI = new Int32Array(CH), O = batchOut(CH), nc = 0;
+    var ap = ctx.ap, CH = 4096, B, cLI, nc = 0;
+    var fast = BATCH && accel && accel.bytes && spotSIMD(accel, row.s, F.th, lam, ap, CH);
+    var cEX = fast ? fast.ex : new Float64Array(CH), cEY = fast ? fast.ey : new Float64Array(CH), O = fast;
     var flush = function () {
-      B.launch(F.th, nc, cEX, cEY, cLI, !!ap, ap, O);
+      if (!fast || !fast.trace(nc)) {
+        if (!B) { fast = null; B = batchBind(row.s, [lam]); cLI = new Int32Array(CH); O = batchOut(CH); }
+        B.launch(F.th, nc, cEX, cEY, cLI, !!ap, ap, O);
+      }
       for (var k = 0; k < nc; k++) {
         if (!O.OK[k] || (ap && O.APM[k] > 1.0000001)) continue;
         xs[n] = O.X[k]; ys[n] = O.Y[k]; n++;

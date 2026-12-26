@@ -3853,7 +3853,7 @@
      Worker 逐格追迹、逐格铺成辐照度图发回来，进度条按步数走，格子算完一格画一格。 */
   var SPOT = { worker: null, prep: null, meta: null, t0: 0, seq: 0, hasImg: false, busy:false, backend:null, workerGeneration:0, loading:null };
   function spotWorkerMain() {
-    var gpuPromise = null, gpuReady = false;
+    var gpuPromise = null, gpuReady = false, binary = null;
     function gpuBackend() {
       if (!gpuPromise) {
         gpuPromise = SPOTGPU.create(OPT).then(function (backend) {
@@ -3888,7 +3888,7 @@
         function feed(w) {
           if (next >= tasks.length) return;
           var t = tasks[next++];
-          // 同一轮的处方只在各子线程的第一格发送。
+          // 同一轮的处方和可选 Wasm 只在各子线程的第一格发送。
           w.postMessage(Object.assign({ di: t[0], fi: t[1], li: t[2] }, next <= pool.n ? job : { run: job.run }));
         }
         pool.ws.forEach(function (w) {
@@ -3924,6 +3924,10 @@
       var backend = OPT, engine = 'JavaScript', persistent = m.backend === 'gpu';
       send({type:'phase',phase:persistent?(gpuReady?'复用 GPU 计算设备…':'等待 GPU 着色器编译…'):'准备光学系统…'});
       if (persistent) { backend = await gpuBackend(); engine = 'WebGPU（单精度）'; }
+      // 下载与光学准备重叠；可选模块缺失或网络慢时，不阻塞原来的 JS 追迹。
+      if (m.simdUrl && !binary && typeof fetch === 'function') binary = fetch(m.simdUrl).then(function (r) {
+        return r.ok ? r.arrayBuffer() : null;
+      }).catch(function () { return null; });
       try {
       send({type:'phase',phase:'搜索焦前 / 焦后物距…'});
       var p = OPT.parsePrescription(m.tx);
@@ -3971,6 +3975,9 @@
           ctx.depths[di].fields[fi].grids = [];              // 铺完就释放
         }
       };
+      var accel = { bytes: binary && await Promise.race([
+        binary, new Promise(function (resolve) { setTimeout(resolve, 100, null); })
+      ]) };
       var pool = m.threads > 1 && m.subSrc && typeof Worker !== 'undefined' ? cpuPool(m.subSrc, m.threads) : null;
       if (pool) {
         // 每格（物距 × 视场 × 波长）的随机种子只跟格子编号有关，分给哪个线程、谁先算完都不影响结果——和单线程逐位相同
@@ -3978,7 +3985,8 @@
         var tasks = [], left = [];
         for (var di = 0; di < nD; di++) { left.push(nF * nL); for (var fi = 0; fi < nF; fi++) for (var li = 0; li < nL; li++) tasks.push([di, fi, li]); }
         try {
-          await cpuTrace(pool, { run: m.runSeq, tx: m.tx, opt: m.opt, vig: m.vig || null, o: o }, tasks, function (r) {
+          await cpuTrace(pool, { run: m.runSeq, tx: m.tx, opt: m.opt, vig: m.vig || null, o: o, bytes: accel.bytes }, tasks, function (r) {
+            if (r.simd) accel.used = true;
             ctx.depths[r.di].fields[r.fi].grids[r.li] = { xs: r.xs, ys: r.ys, n: r.n, nIn: r.nIn };
             ctx.nRays += r.rays;
             send({ type: 'progress', step: ++step, total: total, rays: ctx.nRays });
@@ -3988,13 +3996,14 @@
       } else {
         for (var di = 0; di < nD; di++) {
           for (var fi = 0; fi < nF; fi++) for (var li = 0; li < nL; li++) {
-            OPT.spotTrace(ctx, di, fi, li);
+            OPT.spotTrace(ctx, di, fi, li, accel);
             send({ type: 'progress', step: ++step, total: total, rays: ctx.nRays });
           }
           finishRow(di);
         }
       }
       }
+      if (accel && accel.used) engine += ' + Wasm SIMD';
       send({ type: 'done', persistent:persistent,rays:ctx.nRays,engine:engine });
       } catch (error) {
         if (persistent) { backend.dispose(); gpuPromise = null; gpuReady = false; }
@@ -4016,12 +4025,12 @@
         if (!cur || cur.run !== m.run) {
           var p = OPT.parsePrescription(m.tx), sys = OPT.buildSystem(p.surfaces, m.opt);
           if (m.vig) sys.vig = m.vig;
-          cur = { run: m.run, ctx: OPT.spotPrepare(sys, m.o) };
+          cur = { run: m.run, ctx: OPT.spotPrepare(sys, m.o), accel: { bytes: m.bytes } };
         }
-        var ctx = cur.ctx, r0 = ctx.nRays, g = OPT.spotTrace(ctx, m.di, m.fi, m.li);
+        var ctx = cur.ctx, r0 = ctx.nRays, g = OPT.spotTrace(ctx, m.di, m.fi, m.li, cur.accel);
         ctx.depths[m.di].fields[m.fi].grids[m.li] = null;
         var xs = g.xs.slice(), ys = g.ys.slice();          // subarray 背后是整块缓冲，拷成刚好大小再转交
-        self.postMessage({ run: m.run, di: m.di, fi: m.fi, li: m.li, xs: xs, ys: ys, n: g.n, nIn: g.nIn, rays: ctx.nRays - r0 },
+        self.postMessage({ run: m.run, simd: cur.accel.used, di: m.di, fi: m.fi, li: m.li, xs: xs, ys: ys, n: g.n, nIn: g.nIn, rays: ctx.nRays - r0 },
                          [xs.buffer, ys.buffer]);
       } catch (err) { self.postMessage({ run: m.run, error: err.message }); }
     };
@@ -4115,6 +4124,9 @@
     var run = ++SPOT.seq;
     var msg = { cmd: 'run', backend: $('spotBackend').value, tx: st.tx, opt: cur.opt, vig: cur.sys.vig || null, targetUm: um, fields: SPOT.meta.fields,
                 runSeq:run,lamIdx: lamIdx, R: R, px: px, colors: SPOT.meta.colors, weights: SPOT.meta.weights, threads: SPOT_THREADS };
+    var optics = $('src-optics');
+    if (msg.backend === 'js' && optics && optics.src && typeof WebAssembly !== 'undefined')
+      msg.simdUrl = new URL('spot-simd.wasm', optics.src).href;
     // 子线程源码在取 Worker 源码时才备好，发送时再挂上
     if(SPOT.worker){msg.subSrc=SPOT.subSrc;SPOT.worker.postMessage(msg);return;}
     spotEnsureWorker(msg.backend).then(function (w) {
