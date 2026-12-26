@@ -1,0 +1,9 @@
+{
+  base: 'acf1510bf7773b54cdc80e9a75913db7cd4389d6',
+  arch: 'x64',
+  rows: 114,
+  rays: 147456,
+  hits: 69672,
+  slices: 12,
+  checks: 12288
+}

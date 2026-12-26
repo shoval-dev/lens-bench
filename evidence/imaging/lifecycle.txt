@@ -1,0 +1,2 @@
+{"engine":"chromium","browser":"161.0.8219.4","arch":"x64","rev":"acf1510bf7773b54cdc80e9a75913db7cd4389d6","rounds":4,"repeat":2}
+Worker reuse, settings change, cancellation, idle release and restart: OK

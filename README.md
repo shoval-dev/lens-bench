@@ -24,3 +24,7 @@ python -m http.server 8731 --bind 127.0.0.1
 打开 `http://127.0.0.1:8731/`。请使用标准克隆（不加 `--single-branch`），以便复建时能读取性能分支中的提交。
 
 基于 [anvcor/lens-bench](https://github.com/anvcor/lens-bench)，GPL-3.0-only，见 [LICENSE](LICENSE)；自托管字体见 [OFL.txt](runs/fonts/OFL.txt)。
+
+## 第二阶段
+
+[实拍与 MTF 对照页](https://shoval-dev.github.io/lens-bench/imaging.html) · [结果和复核说明](IMAGING.md)。此页另用 `imaging.py` 生成测试副本，不替换第一版三个固定提交。

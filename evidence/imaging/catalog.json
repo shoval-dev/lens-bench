@@ -1,0 +1,19 @@
+{
+  "base": "acf1510bf7773b54cdc80e9a75913db7cd4389d6",
+  "rev": "d7e1ad8b640e525db278731db0e5bd6298561db6",
+  "node": "v24.20.0",
+  "arch": "x64",
+  "target": 1024,
+  "files": 1097,
+  "configs": 5018,
+  "errors": 0,
+  "finite": 2139,
+  "aperture": 4927,
+  "grids": 75270,
+  "simd": 70140,
+  "rays": 76234766,
+  "valid": 61972294,
+  "empty": 8,
+  "noBatch": 3,
+  "nonfinite": 0
+}

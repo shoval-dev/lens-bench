@@ -1,0 +1,1562 @@
+<!doctype html>
+<!-- 镜头 MTF 仿真台 · Copyright (C) 2026 anvcor · GPL-3.0-only · https://github.com/anvcor/lens-bench -->
+<html lang="zh-CN"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){try{var u=navigator.userAgent||"",s=Math.min(screen.width,screen.height),t=(navigator.maxTouchPoints||0)>0||(window.matchMedia&&matchMedia("(pointer:coarse)").matches);if(!/Mobi|Android|iPhone|iPod|iPad/i.test(u)&&s>0&&s<600&&t){var m=document.querySelector("meta[name=viewport]");if(m)m.setAttribute("content","width=1280");}}catch(e){}})();</script>
+<title>镜头 MTF 仿真台</title>
+<style>
+/* 自托管字体：Archivo 可变字重 + IBM Plex Mono 400/500/600，latin 子集 */
+@font-face{font-family:Archivo;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/archivo-latin-wght-normal.woff2) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-display:swap;font-weight:400;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-display:swap;font-weight:500;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-display:swap;font-weight:600;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{
+  --bg:#EDF0F3; --panel:#FFFFFF; --panel-2:#F4F7F9; --panel-3:#E7EDF0; --row-alt:#EDF4F6;
+  --ink:#111A20; --ink-2:#4E606C; --ink-3:#7F909B;
+  --line:#D6DEE4; --line-2:#E6ECEF;
+  --accent:#0C6D7E; --accent-soft:#DCEDF0;
+  --glass:#DBEAEE; --glass-2:#CADEE4; --glass-stroke:#78A0AB;
+  --f1:#45B0BC; --f2:#0F7285; --f3:#073846; --f4:#5D6E22;
+  --v1:#D69426; --v2:#A8471A; --v3:#5E1E11;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4;   /* 对焦全程对比的 5 个系列色（固定顺序，深浅两套都验过色觉区分度） */
+  --warn:#7E5310; --warn-bg:#FAF1DC; --warn-line:#E4CE9C;
+  --shadow:0 1px 2px rgba(17,26,32,.05), 0 8px 24px -14px rgba(17,26,32,.22);
+  --r:9px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1114; --panel:#171B1F; --panel-2:#1C2126; --panel-3:#232A30; --row-alt:#1B2126;
+    --ink:#E6EDF1; --ink-2:#9CAAB4; --ink-3:#6D7B86;
+    --line:#29323A; --line-2:#20272D;
+    --accent:#4FBACB; --accent-soft:#14313A;
+    --glass:#1D3038; --glass-2:#24404A; --glass-stroke:#4F7D89;
+    --f1:#1B7285; --f2:#3FAFC2; --f3:#9EE9F1; --f4:#B6D98A;
+    --v1:#B06A2E; --v2:#E08A3C; --v3:#F7C271;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+    --warn:#E2B36A; --warn-bg:#241E12; --warn-line:#40361F;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -14px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1114; --panel:#171B1F; --panel-2:#1C2126; --panel-3:#232A30; --row-alt:#1B2126;
+  --ink:#E6EDF1; --ink-2:#9CAAB4; --ink-3:#6D7B86;
+  --line:#29323A; --line-2:#20272D;
+  --accent:#4FBACB; --accent-soft:#14313A;
+  --glass:#1D3038; --glass-2:#24404A; --glass-stroke:#4F7D89;
+  --f1:#1B7285; --f2:#3FAFC2; --f3:#9EE9F1; --f4:#B6D98A;
+  --v1:#B06A2E; --v2:#E08A3C; --v3:#F7C271;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+  --warn:#E2B36A; --warn-bg:#241E12; --warn-line:#40361F;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -14px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:Archivo,"Helvetica Neue","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:14px; line-height:1.5; -webkit-text-size-adjust:100%;
+}
+.mono,table.lde,.status{font-family:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+.app{max-width:2200px;margin:0 auto;padding:12px 14px 0;display:flex;flex-direction:column;gap:10px}
+
+/* ---------- header ---------- */
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+.brand{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
+.sub{color:var(--ink-3);font-size:12px}
+.top .spacer{flex:1 1 auto}
+.iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink-2);
+  border-radius:6px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
+.iconbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 顶栏的主入口（对比镜头）：强调色浅底 + 强调色边框文字，悬停填满；亮暗主题都走 --accent 这组变量 */
+.iconbtn.cta{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.iconbtn.cta:hover{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+
+/* ---------- 系统数据条 ---------- */
+.sysbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;padding:9px 12px;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.fld{display:flex;flex-direction:column;gap:3px}
+.fld > span{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+.fld > span i{font-style:normal;text-transform:none}   /* 单位（µm 会被 uppercase 变成希腊 Μ）*/
+.fld input,.fld select{padding:4px 7px;font-size:12.5px;height:28px;
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.fld.chk{justify-content:flex-end}
+.fld.chk label{display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;font-size:12.5px;
+  border:1px solid var(--line);border-radius:6px;background:var(--panel-2);cursor:pointer;white-space:nowrap}
+.fld.chk input{width:auto;height:auto;padding:0;margin:0}
+.w-xs{width:64px}.w-s{width:86px}.w-m{width:124px}.w-l{width:152px}.w-xl{width:186px}
+input,select,textarea{background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit}
+option,optgroup{background-color:var(--panel);color:var(--ink)}   /* 深色下弹出层文字 */
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+
+/* ---------- 工作区 ---------- */
+.work{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:10px;align-items:stretch}
+/* 右栏最后一张卡片（球差 · 场曲 · 畸变）吃掉多出来的高度，底边对齐；
+   左栏的「相对照度」默认收起紧贴在「波长」卡片下方，不强行拉长留白。
+   窄屏单列时各占一行、没有多余高度，不受影响。 */
+.viewcol > :last-child{flex:1 1 auto}
+.leftcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.leftcol > *{flex:0 0 auto}
+@media(max-width:1040px){.work{grid-template-columns:minmax(0,1fr)}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card > header{display:flex;align-items:center;gap:8px;padding:7px 11px;flex:0 0 auto;
+  border-bottom:1px solid var(--line-2);background:var(--panel-2)}
+.card > header h2{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+.card > header .grow{flex:1}
+.badge{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;font-size:10.5px;
+  padding:2px 7px;border-radius:5px;background:var(--panel-3);color:var(--ink-2);white-space:nowrap}
+.badge.live{background:var(--accent-soft);color:var(--accent)}
+.badge.rev{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line)}   /* 逆向 */
+.badge.pat{background:var(--accent-soft);color:var(--accent)}
+.badge.proto{background:color-mix(in srgb,var(--f4) 14%,transparent);color:var(--f4);border-color:color-mix(in srgb,var(--f4) 45%,transparent)}   /* 原型 */                            /* 专利 */
+
+/* ---------- LDM 表 ---------- */
+.ldmbar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line-2);flex:0 0 auto}
+.ldmrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.btngrp{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.btngrp .btn{border:0;border-radius:0;border-right:1px solid var(--line)}
+.btngrp .btn:last-child{border-right:0}
+.btngrp .btn:hover{background:var(--accent-soft)}
+.btn{border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
+  border-radius:6px;padding:0 10px;height:28px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.btngrp .btn.on{border-right-color:var(--line)}
+.ldmbar select{height:28px;padding:3px 7px;font-size:12px;flex:1 1 160px;min-width:140px}
+.ldmbar .cfgsel{display:inline-flex;align-items:center;height:28px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);overflow:hidden;flex:0 0 auto}
+.ldmbar .cfgsel > span{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:0 8px;border-right:1px solid var(--line);height:100%;display:flex;align-items:center;white-space:nowrap}
+.ldmbar .cfgsel select{border:0;border-radius:0;height:26px;flex:0 0 auto;min-width:120px;width:auto;background:var(--panel-2)}
+.ldmbar .cfgsel input{border:0;border-radius:0;height:26px;width:84px;padding:0 7px;background:var(--panel-2);
+  font-family:"IBM Plex Mono",monospace;font-size:12px;font-variant-numeric:tabular-nums}
+.ldmbar .cfgsel > span i{font-style:normal;text-transform:none;margin-left:3px}   /* 单位不跟着 uppercase 变成 MM */
+.zoomgrp{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}
+.zoomgrp[hidden]{display:none}
+.zoomgrp .btn.cam{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}   /* 按凸轮数据变焦 */
+table.lde td.zoo input{color:var(--accent)}
+table.lde td.zoo{box-shadow:inset 2px 0 0 var(--accent)}
+/* ---- 关于：二级页 ---- */
+.sheet{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
+.sheetbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;
+  padding:11px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.sheetbar h2{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
+.sheetnote{font-size:11px;color:var(--ink-3)}
+.sheetbody{max-width:920px;margin:0 auto;padding:18px 18px 64px}
+.sheetbody section{padding:14px 0;border-bottom:1px solid var(--line-2)}
+.sheetbody section:last-child{border-bottom:0}
+.sheetbody h3{margin:0 0 7px;font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.02em}
+.sheetbody p{margin:0;font-size:12.5px;line-height:1.75;color:var(--ink-2)}
+.sheetbody b{color:var(--ink);font-weight:600}
+.sheetbody code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;
+  background:var(--panel-3);padding:1px 4px;border-radius:3px;color:var(--ink-2)}
+.cmpbody{max-width:1680px;margin:0 auto;padding:12px 14px 64px;display:flex;flex-direction:column;gap:10px}
+.cmpbar{margin:0}
+.cmpbar .fld[hidden]{display:none}
+.cmpgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+@media(max-width:1000px){.cmpgrid{grid-template-columns:minmax(0,1fr)}}
+.cmptag{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:5px;
+  font-size:11px;font-weight:700;margin-right:7px;color:#fff}
+.cmptag.a{background:var(--f2)} .cmptag.b{background:var(--v2)}
+.cmpstat{display:flex;flex-wrap:wrap;gap:0 16px;padding:7px 12px;border-top:1px solid var(--line-2);
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;color:var(--ink-2)}
+.cmpstat b{color:var(--ink-3);font-weight:500;margin-right:5px}
+.cmpstat i{font-style:normal;color:var(--ink)}
+/* ---- 对比镜头：两个标签页 + 对焦全程（MTF 30 lp/mm vs 放大倍率）---- */
+.cmpbody[hidden]{display:none}
+.nocase{text-transform:none}   /* 卡片标题整体大写，单位（lp/mm）不能跟着变成 LP/MM */   /* .cmpbody 是 flex，不写这条 hidden 属性会被盖掉，两个标签页叠在一起 */
+.tabs{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);flex:0 0 auto}
+.tab{height:24px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--ink-2);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--panel);color:var(--accent);box-shadow:0 0 0 1px var(--line)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fcbar{align-items:flex-end}
+.fcbar #fcLens{width:260px}
+.fcnote{font-size:11px;color:var(--ink-3);align-self:center;margin-left:4px}
+.fcchips{display:flex;flex-wrap:wrap;gap:6px;min-height:28px}
+.fcchips:empty::before{content:'还没有选镜头：上面选一颗，点「添加」';font-size:12px;color:var(--ink-3);align-self:center}
+.fcchip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 4px 0 10px;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);font-size:12px;color:var(--ink);max-width:100%}
+.fcchip .sw{flex:0 0 auto;width:16px;height:3px;border-radius:2px}
+.fcchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcchip button{flex:0 0 auto;border:0;background:transparent;color:var(--ink-3);cursor:pointer;font-size:15px;line-height:1;
+  width:22px;height:22px;border-radius:11px}
+.fcchip button:hover{color:var(--ink);background:var(--panel-3)}
+.fcbody{position:relative}
+#fcPlot{touch-action:pan-y}
+.fctip{position:absolute;z-index:3;pointer-events:none;min-width:170px;max-width:260px;padding:7px 9px;border:1px solid var(--line);
+  border-radius:7px;background:var(--panel);box-shadow:var(--shadow);font-size:11.5px;line-height:1.55;color:var(--ink-2)}
+.fctip b{display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:600;margin-bottom:2px}
+.fctip b .sw{width:12px;height:3px;border-radius:2px}
+.fctip i{font-style:normal;font-family:"IBM Plex Mono",ui-monospace,monospace;color:var(--ink)}
+.fcdetail:empty{display:none}
+.fcdetail{padding:8px 12px 10px;border-top:1px solid var(--line-2);overflow-x:auto}
+.fcdetail .cap{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2);margin-bottom:6px;flex-wrap:wrap}
+.fcdetail .cap .sw{width:14px;height:3px;border-radius:2px}
+.fcdetail .cap b{color:var(--ink);font-weight:600}
+.fcdetail table{border-collapse:collapse;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px}
+.fcdetail th,.fcdetail td{padding:2px 7px;text-align:right;white-space:nowrap}
+.fcdetail th{color:var(--ink-3);font-weight:500}
+.fcdetail td{color:var(--ink)}
+.fcdetail tr+tr td,.fcdetail tr+tr th{border-top:1px solid var(--line-2)}
+/* 关于页 */
+.about .ab-hero{padding:28px 0 26px}
+.ab-total{display:flex;align-items:baseline;gap:10px}
+.ab-num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;
+  font-size:72px;line-height:1;font-weight:600;color:var(--accent);letter-spacing:-.02em}
+.ab-unit{font-size:16px;color:var(--ink-2)}
+.ab-split{display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 22px;font-size:13px;color:var(--ink-2)}
+.ab-split b{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--ink);margin-left:2px}
+.ab-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+.ab-dot.pat,.ab-bar i.pat{background:var(--accent)}
+.ab-dot.rev,.ab-bar i.rev{background:var(--warn)}
+.ab-brands{display:grid;gap:7px}
+.ab-row{display:grid;grid-template-columns:128px 1fr 36px;align-items:center;column-gap:12px;font-size:12.5px}
+.ab-bn{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-bar{display:flex;height:10px;gap:1px;min-width:4px;justify-self:start}
+.ab-bar i{display:block;height:100%;background:var(--ink-3);border-radius:1px}
+.ab-bc{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;font-weight:500;color:var(--ink);text-align:right}
+/* 友情链接：卡片，名字用强调色浅底 + 左侧色条，和顶栏「对比镜头」同一组变量 */
+.about .ab-links{padding-top:22px}
+.about .ab-links h3{font-size:16px;margin-bottom:14px}
+.ab-linklist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.ab-linklist li{display:flex;flex-direction:column;gap:4px;padding:14px 18px;border-radius:8px;
+  position:relative;background:var(--accent-soft);border:1px solid var(--accent);border-left-width:4px;transition:transform .12s}
+.ab-linklist li:hover{transform:translateY(-1px)}
+.ab-linklist a{color:var(--accent);text-decoration:none;font-weight:700;font-size:19px;letter-spacing:.01em}
+.ab-linklist a::after{content:"";position:absolute;inset:0}   /* 整张卡片都可点 */
+.ab-linklist li:hover a{text-decoration:underline}
+.ab-linklist li span{color:var(--ink-2);font-size:13px}
+.about .ab-foot{padding-top:20px;font-size:12px;line-height:1.8;color:var(--ink-3)}
+.ab-foot a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-2)}
+.ab-foot a:hover{color:var(--accent);border-color:var(--accent)}
+.ab-foot span{display:block}
+.ab-linklist .ab-empty{display:block;padding:0;border:0;background:none;color:var(--ink-3);font-size:13px}
+@media(max-width:560px){.ab-num{font-size:56px}.ab-row{grid-template-columns:96px 1fr 30px}}
+/* 工具箱：卡片和「关于 · 友情链接」同一组变量；名字所在的链接铺满整张卡（点哪都打开工具），「源码」浮在上面单独可点 */
+.tools .tb-tools{padding-top:22px}
+.tb-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tb-list li{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 18px 14px;border-radius:8px;
+  background:var(--accent-soft);border:1px solid var(--accent);border-left-width:4px;transition:transform .12s}
+.tb-list li:hover{transform:translateY(-1px)}
+.tb-tag{align-self:flex-start;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.02em;
+  color:var(--ink-2);border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:1px 7px}
+.tb-name{color:var(--accent);text-decoration:none;font-weight:700;font-size:18px;letter-spacing:.01em}
+.tb-name::after{content:"";position:absolute;inset:0;border-radius:8px}   /* 整张卡片都可点 */
+.tb-name:focus-visible{outline:none}
+.tb-name:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+.tb-list li:hover .tb-name{text-decoration:underline}
+.tb-desc{color:var(--ink-2);font-size:13px;line-height:1.65;flex:1 1 auto}
+.tb-src{position:relative;z-index:1;align-self:flex-start;margin-top:2px;font-size:12px;color:var(--ink-2);text-decoration:none;
+  border-bottom:1px solid var(--line-2)}
+.tb-src:hover{color:var(--accent);border-color:var(--accent)}
+.tb-src::before{content:"↗ "}
+.tools .tb-foot{padding-top:20px;font-size:12px;line-height:1.8;color:var(--ink-3)}
+.tb-foot a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-2)}
+.tb-foot a:hover{color:var(--accent);border-color:var(--accent)}
+/* 投喂：两张同一套卡片（和工具卡片一样：强调色浅底 + 强调色边 + 左色条），并排、拉成一样高；说明贴底对齐 */
+.tools .tb-tip{padding-top:22px}
+.tools .tb-tip h3{font-size:16px;margin-bottom:14px}
+.tb-tipbox{display:flex;align-items:stretch;gap:16px}
+.tb-card{margin:0;flex:none;width:236px;box-sizing:border-box;padding:12px 14px 12px 12px;border-radius:8px;
+  background:var(--accent-soft);border:1px solid var(--accent);border-left-width:4px;display:flex;flex-direction:column;gap:9px}
+.tb-cardhead{display:flex;align-items:center;gap:8px}
+.tb-cardhead .tb-tag{align-self:center}         /* .tb-tag 在工具卡片里是 flex-start，卡片头这里要和标题居中对齐 */
+.tb-cardhead b{color:var(--accent);font-size:16px;font-weight:700;letter-spacing:.01em}
+.tb-card img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:6px}
+.tb-qr img{background:#fff}                    /* 码永远白底深色 */
+.tb-card figcaption{margin-top:auto;color:var(--ink-2);font-size:12px;line-height:1.6}
+@media(max-width:560px){.tb-tipbox{gap:10px}.tb-card{width:calc(50% - 5px);padding:9px 10px 9px 9px}.tb-cardhead{gap:6px}
+  .tb-cardhead b{font-size:14px}.tb-card figcaption{font-size:11px}}
+@media(max-width:560px){.sheetbody{padding:12px 12px 48px}.sheetbar{padding:9px 12px;gap:8px}.sheetbar h2{font-size:13px}.sheetnote{display:none}}
+.hdrsel{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--ink-3);margin-right:8px;white-space:nowrap}
+.hdrsel select{height:22px;padding:1px 4px;font-size:11px;font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+.ldmscroll{overflow-x:auto;flex:1 1 auto}          /* 只横向滚，纵向随内容展开 */
+/* 手机上面数据表格、镜头信息卡、波长设置默认收起：选完镜头往下一屏左右就是 Layout / MTF。
+   每块前面一条「展开 XXX」（.mfold，data-fold 指要收起的块）。电脑 / 平板上这些按钮不显示，.mfolded 也不起作用 */
+.mfold{display:none}
+@media(max-width:760px){
+  .mfold{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 12px;border:0;
+    border-bottom:1px solid var(--line-2);background:var(--panel-2);color:var(--ink-2);font:inherit;font-size:12px;cursor:pointer}
+  .mfold i{font-style:normal;color:var(--ink-3);transition:transform .15s}
+  .mfold[aria-expanded="true"] i{transform:rotate(180deg)}
+  .mfolded{display:none!important}
+  .mfold:has(+ [hidden]){display:none}      /* 信息卡没内容（自定义处方等）时本身是隐藏的，按钮也不出 */
+}
+table.lde{border-collapse:separate;border-spacing:0;width:100%;font-size:11.5px}
+table.lde th{z-index:3;background:var(--panel-3);color:var(--ink-2);
+  border-bottom:1px solid var(--line);border-right:1px solid var(--line-2);
+  padding:5px 6px;font-weight:600;font-size:10px;letter-spacing:.03em;text-align:center;white-space:nowrap}
+table.lde td{border-bottom:1px solid var(--line-2);border-right:1px solid var(--line-2);padding:0;height:25px}
+table.lde tbody tr:nth-child(even){background:var(--row-alt)}
+table.lde tbody tr.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+table.lde tbody tr.fixed td{color:var(--ink-3);background:var(--panel-3)}
+table.lde td.num{text-align:center;font-size:10.5px;color:var(--ink-2);white-space:nowrap;padding:0 6px;
+  cursor:pointer;user-select:none;position:sticky;left:0;z-index:2;background:var(--panel-2)}
+table.lde tbody tr:nth-child(even) td.num{background:var(--panel-3)}
+table.lde td.num.stop{color:var(--accent);font-weight:600}
+table.lde td.num:hover{color:var(--accent)}
+table.lde td.ro{padding:0 7px;text-align:right;color:var(--ink-3);font-size:11.5px}
+table.lde td.typ{text-align:center;font-size:10.5px;color:var(--ink-3);white-space:nowrap;padding:0 6px}
+table.lde input{width:100%;height:24px;border:0;background:transparent;padding:0 7px;
+  font:inherit;font-size:11.5px;font-variant-numeric:tabular-nums;text-align:right;border-radius:0}
+table.lde td.txt input{text-align:left}
+table.lde input::-webkit-calendar-picker-indicator{display:none}   /* 玻璃格不要 ▼，敲字母出候选 */
+table.lde thead th:first-child{position:sticky;left:0;z-index:4;background:var(--panel-3)}
+table.lde .ac0{border-left:1px solid var(--line)}
+table.lde th.ac{color:var(--ink-3)}
+table.lde th.ac .ac2{font-weight:400;opacity:.75}   /* 偶次 / 扩展奇次混用时的第二行表头 */
+table.lde input:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--panel)}
+table.lde input::placeholder{color:var(--ink-3);opacity:.55}
+table.lde td.clr{padding:0 5px}
+table.lde input[type=color]{width:100%;height:17px;padding:0;border:1px solid var(--line);
+  border-radius:3px;background:none;cursor:pointer;vertical-align:middle}
+table.lde input[type=color]::-webkit-color-swatch-wrapper{padding:1px}
+table.lde input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
+table.lde td.pri{text-align:center}
+table.lde td.pri input{width:auto;height:auto;accent-color:var(--accent);cursor:pointer}
+table.wl td.num{cursor:default}
+.wlscroll{overflow-x:auto}
+
+/* ---------- 视图列 ---------- */
+.viewcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.viewcol > *{flex:0 0 auto}   /* 不允许被压扁 */
+.plotwrap{width:100%;overflow-x:auto}
+svg.plot{display:block;width:100%;height:auto}
+/* Layout 缩放：滚轮 / 拖动 / 双击复位 */
+/* 手机上没放大时手指划过结构图要能滚动页面（原来一直是 none，划到图上页面就不动了）；放大后拖动才归 Layout */
+#layout{touch-action:pan-y pinch-zoom;user-select:none}
+#layout.zoomed{cursor:grab;touch-action:none}#layout.dragging{cursor:grabbing}
+.hdrbtns{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
+.hbtn{height:22px;padding:0 8px;border:1px solid var(--line);border-radius:5px;background:var(--panel);
+  color:var(--ink-2);font:inherit;font-size:11px;line-height:20px;cursor:pointer;white-space:nowrap}
+.hbtn:hover{border-color:var(--accent);color:var(--accent)}
+.hbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hbtn.ok{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.hzoom{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;font-size:10.5px;color:var(--ink-3);min-width:40px;text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:center;padding:0 11px 10px;font-size:11px;color:var(--ink-2)}
+.lg{display:inline-flex;align-items:center;gap:6px}
+.sw{width:15px;height:2.5px;border-radius:2px;flex:0 0 auto}
+.conv{color:var(--ink-3)}
+.hoverbar{min-height:24px;padding:0 11px 9px;font-family:"IBM Plex Mono",monospace;
+  font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.hoverbar b{color:var(--ink);font-weight:600}
+
+/* ---------- 数据表 / 提示 ---------- */
+details.tbl{border-top:1px solid var(--line-2)}
+details.tbl summary{padding:8px 11px;cursor:pointer;font-size:11.5px;color:var(--ink-2);font-weight:500;list-style:none}
+details.tbl summary::-webkit-details-marker{display:none}
+details.tbl summary::before{content:"▸ ";color:var(--ink-3)}
+details.tbl[open] summary::before{content:"▾ "}
+.tblwrap{overflow-x:auto;padding:0 11px 11px}
+table.data{border-collapse:collapse;width:100%;font-family:"IBM Plex Mono",monospace;font-size:11px;font-variant-numeric:tabular-nums}
+table.data th,table.data td{padding:3px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-2)}
+table.data th{color:var(--ink-3);font-weight:500;background:var(--panel)}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data tbody tr:hover{background:var(--panel-2)}
+
+.msg{margin:8px 10px 10px;padding:7px 10px;border-radius:6px;font-size:11.5px;line-height:1.5;
+     background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn)}
+.msg ul{margin:3px 0 0;padding-left:16px}
+/* 镜头信息卡：标称（进度表）+ 本页算出来的 */
+.spec{margin:8px 10px 0;padding:7px 10px 8px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line-2);
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px 14px;font-size:11.5px}
+.spec[hidden]{display:none}
+.spec .hd{grid-column:1/-1;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);
+  padding-top:3px;border-top:1px solid var(--line-2);margin-top:2px}
+.spec .hd:first-child{border-top:0;padding-top:0;margin-top:0}
+.spec .it{min-width:0}
+.spec .k{display:block;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+.spec .v{display:block;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spec .v a{color:var(--accent);text-decoration:none}
+.spec .v a:hover{text-decoration:underline}
+.spec .v i{font-style:normal;color:var(--ink-3)}
+.note{font-size:11.5px;color:var(--ink-3);line-height:1.6;margin:0}
+.note b{color:var(--ink-2)}
+.note + .note{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.helpwrap .note > b:first-child{color:var(--ink)}
+
+/* ---------- 卡片说明：默认收起，点表头的 ? 展开 ---------- */
+.helpbtn{flex:0 0 auto;width:16px;height:16px;padding:0;border:1px solid var(--line);
+  border-radius:50%;background:var(--panel);color:var(--ink-3);cursor:pointer;
+  font:600 10px/1 Archivo,sans-serif;display:inline-flex;align-items:center;justify-content:center;
+  transition:color .12s,background .12s,border-color .12s}
+.helpbtn:hover{color:var(--accent);border-color:var(--accent)}
+.helpbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.helpbtn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.helpwrap{padding:11px 12px;border-top:1px solid var(--line-2);background:var(--panel-2)}
+.helpwrap[hidden]{display:none}
+
+/* ---------- Spot · 虚化光斑 ---------- */
+.ldmbar .fld{flex-direction:row;align-items:center;gap:6px}
+.ldmbar .fld input{width:64px}
+.ldmbar .fld select{flex:0 0 auto;min-width:0;width:auto}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+.btn.primary:disabled{opacity:.5;cursor:default}
+.spotwrap{overflow-x:auto;padding:10px 11px 6px}
+.spotgrid{display:grid;gap:3px;width:100%;grid-template-columns:max-content repeat(var(--spot-n,6),minmax(0,1fr))}
+/* 手机：一排 6 格时每格只有 46 px（左边标签列还占 70）。标签改成占一整行写在这组光斑上方，光斑每行最多 3 格（约 120 px） */
+@media(max-width:760px){
+  .spotgrid{grid-template-columns:repeat(var(--spot-cols,3),minmax(0,1fr))}
+  .spotgrid .spotlbl{grid-column:1/-1;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding:6px 2px 1px}
+  /* 控制区：原来是换行排列，字段宽窄不一、上下对不齐，「停止」单独掉到最后一行。改成三列网格，标签在上、输入框在下、等宽对齐：
+       目标光斑 | 视场点数 | 波长
+       每格每波长光线 | 每格渲染像素 | 生成 Spot
+       计算引擎（占两列） | 停止 */
+  .spotbar .ldmrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+  .spotbar .ldmrow > .grow{display:none}
+  .spotbar .fld{flex-direction:column;align-items:stretch;gap:3px;min-width:0}
+  .spotbar .fld input,.spotbar .fld select{width:100%;min-width:0;height:30px;flex:0 0 auto}
+  .spotbar .ldmrow > .btn{width:100%;height:30px;justify-content:center}
+  .spotbar .sp-um{order:1}.spotbar .sp-nf{order:2}.spotbar .sp-wl{order:3}
+  .spotbar .sp-n{order:4}.spotbar .sp-px{order:5}.spotbar #spotBtn{order:6}
+  .spotbar .sp-eng{order:7;grid-column:span 2}.spotbar #spotStop{order:8}
+}
+.spotlbl{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 10px 0 2px;font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+.spotlbl b{font-size:12px;color:var(--ink);font-weight:600}
+.spotlbl i{font-style:normal;font-family:"IBM Plex Mono",monospace;color:var(--ink-2)}
+.spotcell{background:#000;border-radius:4px;overflow:hidden;line-height:0}
+.spotcell canvas{display:block;width:100%;height:auto}
+.spotempty{padding:22px 11px;font-size:12px;color:var(--ink-3)}
+.spotprog{position:relative;height:18px;border-radius:4px;background:var(--panel-3);overflow:hidden}
+.spotprog[hidden]{display:none}
+.spotprogbar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .15s}
+.spotprogtxt{position:relative;display:block;line-height:18px;padding:0 8px;font-size:10.5px;color:var(--ink);
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;mix-blend-mode:difference}
+.card .body{padding:11px}
+
+/* ---------- 状态栏 ---------- */
+/* 底部栏是浮在页面上的圆角条。外层原来铺了一块和页面底色一样的不透明长方形（底下 10 px、手机上左右 14 px），
+   滑动时卡片在它上沿被一刀切断，圆角条压在方形实心底上，过渡生硬。现在外层透明、不挡点击，内容直接从栏下面滑过；
+   栏本身半透明 + 背景模糊（毛玻璃），能隐约看到下面的内容。不支持 backdrop-filter / color-mix 的浏览器退回原来的实色底 */
+.statuswrap{position:sticky;bottom:0;z-index:20;margin-top:10px;padding-bottom:10px;pointer-events:none}
+.status .sfit{display:none!important}     /* 放不下时由 fitStatus 藏掉的次要项 */
+/* 滚动条不显示：放不下的项已经由 fitStatus 藏掉，极窄的窗口里剩下的部分仍可用触控板横滑 */
+.status{scrollbar-width:none}.status::-webkit-scrollbar{display:none}
+.status{display:flex;align-items:center;gap:0;overflow-x:auto;font-size:11.5px;pointer-events:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .status{background:color-mix(in srgb,var(--panel) 76%,transparent);
+    -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
+}
+.status .it{padding:7px 13px;border-right:1px solid var(--line-2);white-space:nowrap;flex:0 0 auto}
+.status .it b{color:var(--ink-3);font-weight:500;font-size:10px;letter-spacing:.05em;margin-right:7px;text-transform:uppercase}
+.status .it i{font-style:normal;color:var(--ink);font-weight:500}
+.status .it.key i{color:var(--accent)}
+.status .grow{flex:1 1 auto;border:0}
+.status .it.perf{border-right:0;border-left:1px solid var(--line-2);color:var(--ink-2)}
+.status .it.visits{border-right:0;border-left:1px solid var(--line-2);color:var(--ink-2)}   /* 只在网页版出现 */
+/* 手机上底部栏只留 ZOOM（结构）/ WFNO（使用的 f/）/ EFL / RED / OAL 五项，标签在上、数值在下，平分一行，不用横着滑。
+   .dl / .ml = 电脑 / 手机上的标签写法；结构那一项单结构镜头本来就隐藏（行内 display:none 优先），多结构时占宽一点、太长省略 */
+.status .ml{display:none}
+@media(max-width:760px){
+  .status{overflow-x:hidden}
+  .status > :not(.mkeep){display:none}
+  /* 数值四项按内容宽度完整显示（不截断），多出来的宽度大部分给 ZOOM；结构名太长时只截 ZOOM。单结构镜头没有 ZOOM，四项平分 */
+  .status .it.mkeep{flex:1 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 6px}
+  .status .it.mkeep.mwide{flex:12 1 0;min-width:0}
+  .status .it.mkeep:last-of-type{border-right:0}
+  .status .it.mkeep b{margin-right:0;font-size:9px}
+  .status .it.mkeep i{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .status .dl{display:none}.status .ml{display:inline}
+}
+
+/* ---------- 手机：内容铺满屏宽 ----------
+   电脑版的页面边距、卡片边框和圆角、卡片内边距搬到手机上，375 宽的屏幕每层左右都在空：图只有 346 宽，
+   图例 / 数据表 / 信息卡只剩三百出头（信息卡因此一列一项、排得很长）。手机上页面不留边，卡片去掉左右边框和圆角
+   （上下边框留着当分隔线、背景色区分卡片），内边距收到 6~10 px。图表按父元素宽度画，自然跟着变宽。电脑 / 平板不变 */
+@media(max-width:760px){
+  .app{padding:8px 0 0;gap:8px}
+  /* 顶栏一行：标题 + 三个按钮。副标题（LDM 表格直接编辑 · …）在 402 宽的手机上折两行、最后一行只剩一个字，
+     按钮再被挤到第三行，顶栏占 106 px；手机上不显示副标题，标题过长时省略号截断，按钮不缩 */
+  .top{padding:0 10px;flex-wrap:nowrap;align-items:center;gap:8px}
+  .top .sub{display:none}
+  .top .brand{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .top .iconbtn{flex:none}
+  .top .tbtxt{display:none}                  /* 多了「工具箱」，手机上主题按钮只留 ◐ */
+  .work,.leftcol,.viewcol,.cmpbody{gap:8px}
+  .sysbar,.card{border-left:0;border-right:0;border-radius:0;box-shadow:none}
+  .sysbar{padding:8px 10px}
+  .card > header{padding:7px 10px;flex-wrap:wrap;row-gap:5px}   /* 按钮 + 统计标签放不下时换行，不再被卡片裁掉 */
+  .ldmbar{padding:7px 8px}
+  .legend{padding:0 10px 9px}
+  .hoverbar{padding:0 10px 8px}
+  details.tbl summary{padding:8px 10px}
+  .tblwrap{padding:0 6px 8px}
+  .spec{margin:6px 6px 0;padding:7px 8px 8px;gap:6px 10px}
+  .msg{margin:6px 6px 8px}
+  .spotwrap{padding:8px 4px 6px}
+  .card .body{padding:8px}
+  .helpwrap{padding:10px}
+  .statuswrap{padding:0 14px 10px}        /* 底部栏保持原来的样子（圆角、边框、离屏幕边一点），页面不留边了，所以这里自己补上左右 14 */
+  .cmpbody{padding:8px 0 48px}
+  .sheetbar{flex-wrap:wrap;row-gap:7px}
+  .sheetbar .tabs{order:5;width:100%}
+  .sheetbar .tab{flex:1 1 0}
+  .fcbar #fcLens,.fcbar #fcBrand{width:100%}
+  .fcbar .fld{flex:1 1 140px}
+  .fcchips{padding:0 10px}
+}
+
+/* ---------- 图表锐化 ----------
+   线图套 3×3 锐化卷积（body 开头的 #fxSharp），只锐化透明度：线和轮廓的边更利，颜色不变。作者按 3 倍屏逐像素对比后选的这版。
+   代价：斜线边缘成细台阶、沿线亮度有起伏（合成斜线每行亮度起伏 3 倍屏 2~11%、2 倍屏 5~22%，不锐化 < 3.4%）；
+   不选「颜色一起锐化」，因为浅色曲线会发白、和图例对不上，镜片轮廓贴着玻璃填充一侧出黑边。
+   Layout 只锐化镜片那一组（.lglass）：光线、变焦轨迹是 0.8~1 px 的长斜线，锐化后在 iPhone 上看得出锯齿。
+   电脑上只套 MTF vs 视场（作者要的），用弱一半的 #fxSharpLo：电脑屏 1~1.5 倍，像素粗，强度 0.5 时陡段台阶显眼，作者要「锐化少一点」。
+   Spot 是光斑能量分布图，锐化等于改数据观感，任何时候都不套 */
+.card > header.rihead{cursor:pointer;user-select:none}
+.card.collapsed > header.rihead{border-bottom:0}
+.ribody[hidden]{display:none}
+.hbtn[hidden],.helpbtn[hidden]{display:none}
+#mtf,#ri{filter:url(#fxSharpLo)}
+@media(max-width:760px){
+  #mtf, #aber, #ri, #fan, #cmpMtf, #layout .lglass{filter:url(#fxSharp)}
+}
+
+/* ---------- 实拍模拟（二级页） ---------- */
+.shot-sheet[hidden]{display:none!important}
+.shot-sheet{display:flex;flex-direction:column;overflow:hidden}
+.shotbar{flex-wrap:wrap;gap:8px 10px;padding:9px 14px}
+.shotbar-ctls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.shotbar .cfgsel{display:inline-flex;align-items:center;height:28px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);overflow:hidden;flex:0 0 auto}
+.shotbar .cfgsel > span{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:0 8px;border-right:1px solid var(--line);height:100%;display:flex;align-items:center;white-space:nowrap}
+.shotbar .cfgsel select{border:0;border-radius:0;height:26px;padding:0 8px;font-size:12px;background:var(--panel-2);color:var(--ink)}
+.shot-notice{margin:8px 14px 0;padding:7px 11px;border-radius:6px;font-size:12px;line-height:1.5;
+  background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn);flex:0 0 auto}
+.shot-notice[hidden]{display:none}
+
+.shotwork{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:344px minmax(0,1fr);gap:10px;padding:10px 14px 12px;max-width:2200px;width:100%;margin:0 auto}
+.shotctrl{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
+.shotctrl > *{flex:0 0 auto}
+.shotview{display:flex;flex-direction:column;min-width:0;min-height:0}
+.shot-canvas-card{flex:1 1 auto;min-height:0}
+
+.shot-card-body{padding:9px 11px;display:flex;flex-direction:column;gap:8px}
+.shot-card-body[hidden]{display:none}
+.shot-fold-hd{cursor:pointer;user-select:none}
+.shot-card.collapsed > .shot-fold-hd{border-bottom:0}
+.shot-lens-cur{display:flex;align-items:center;gap:7px;min-width:0;padding:5px 8px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line-2)}
+.shot-lens-name{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shot-stack{display:flex;flex-direction:column;gap:6px}
+.shot-full{display:flex;align-items:center;height:28px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);overflow:hidden;width:100%}
+.shot-full > span{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:0 8px;border-right:1px solid var(--line);height:100%;display:flex;align-items:center;white-space:nowrap;flex:0 0 auto}
+.shot-full select{border:0;border-radius:0;height:26px;flex:1 1 auto;min-width:0;width:100%;padding:0 7px;font-size:12px;background:var(--panel-2)}
+.shot-full-sel{width:100%;height:28px;padding:3px 7px;font-size:12px}
+.shot-sep{height:1px;background:var(--line-2);margin:1px 0}
+
+.shot-slider-blk{display:flex;flex-direction:column;gap:3px}
+.shot-slider-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--ink-2)}
+.shot-slider-hd label{font-weight:500;color:var(--ink-2)}
+.shot-slider-hd i{font-style:normal;color:var(--ink-3)}
+.shot-slider-hd-r{display:inline-flex;align-items:center;gap:6px}
+.shot-hint{font-size:11px;color:var(--ink-3)}
+.shot-slider-row{display:flex;align-items:center;gap:8px}
+.shot-slider-row input[type=range]{flex:1 1 auto;min-width:0;margin:0;height:20px;accent-color:var(--accent);background:transparent;border:0;cursor:pointer}
+.shot-slider-row input[type=range]:focus{outline:none}
+.shot-num{width:76px;height:26px;padding:2px 6px;font-size:12px;text-align:right;flex:0 0 auto}
+.shot-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shot-grid2 .fld input,.shot-grid2 .fld select{width:100%;height:28px}
+
+.shot-chk-row{display:flex;flex-direction:column;gap:2px}
+.shot-chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);cursor:pointer;user-select:none}
+.shot-chk input{margin:0;accent-color:var(--accent);cursor:pointer}
+.shot-subhint{font-size:10.5px;color:var(--ink-3);padding-left:20px;line-height:1.4}
+.shot-tip-row{padding:6px 8px;border-radius:6px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line))}
+.shot-tip-row .shot-chk{font-size:11.5px;color:var(--accent);font-weight:500}
+
+.shot-scene-row{display:flex;align-items:center;gap:6px}
+.shot-scene-row select{flex:1 1 auto;min-width:0;height:28px;padding:3px 7px;font-size:12px}
+.shot-drop{padding:7px 9px;border:1px dashed var(--line);border-radius:6px;background:var(--panel-2);
+  color:var(--ink-3);font-size:11px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.shot-drop:hover,.shot-drop.dragover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.shot-dlbar{position:relative;height:20px;border-radius:5px;background:var(--panel-3);overflow:hidden;border:1px solid var(--line-2)}
+.shot-dlbar[hidden]{display:none}
+.shot-dlfill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .12s}
+.shot-dltxt{position:relative;display:block;line-height:18px;padding:0 8px;font-size:10.5px;color:var(--ink);mix-blend-mode:difference}
+
+.shot-presets-wrap{display:flex;flex-direction:column;gap:5px}
+.shot-sec-lbl{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.shot-presets{display:flex;flex-wrap:wrap;gap:5px}
+.shot-preset-btn{border:1px solid var(--line);background:var(--panel-2);color:var(--ink-2);
+  border-radius:5px;padding:3px 8px;font:inherit;font-size:11.5px;cursor:pointer;line-height:1.35;transition:border-color .12s,color .12s,background .12s}
+.shot-preset-btn:hover{border-color:var(--accent);color:var(--accent)}
+.shot-preset-btn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+.shot-readouts{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;padding:6px 8px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line-2)}
+.shot-ro{min-width:0}
+.shot-ro .k{display:block;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.shot-ro .v{display:block;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shot-minilay-wrap{border:1px solid var(--line-2);border-radius:6px;background:var(--panel-2);padding:4px 6px}
+.shot-minilay{display:block;width:100%;height:auto}
+
+.shot-vhdr{flex-wrap:wrap;gap:6px 8px}
+.shot-vbtns{margin-right:0}
+.shot-prog{flex:0 0 auto;background:var(--panel-2);border-bottom:1px solid var(--line-2)}
+.shot-prog-track{height:3px;width:100%;background:var(--panel-3);overflow:hidden}
+.shot-prog-bar{height:100%;width:0%;background:var(--accent);transition:width .12s linear}
+.shot-prog-meta{padding:4px 11px;font-size:10.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.shot-stage{position:relative;flex:1 1 auto;min-height:420px;background:#0b0c0e;overflow:hidden;
+  user-select:none;touch-action:none;display:flex;align-items:center;justify-content:center}
+.shot-stage.pick{cursor:crosshair}
+.shot-stage.pan{cursor:grab}
+.shot-stage.panning{cursor:grabbing}
+.shot-stage-inner{position:relative;transform-origin:center center;will-change:transform;line-height:0;box-shadow:0 6px 32px rgba(0,0,0,.55)}
+.shot-stage-inner canvas{display:block;max-width:none;image-rendering:auto;background:#08090b}
+.shot-stage-inner .shot-img{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none;image-rendering:auto;user-select:none;-webkit-user-drag:none}
+.shot-stage-inner .shot-img[hidden]{display:none}
+.shot-stage-inner.pixelated canvas,.shot-stage-inner.pixelated .shot-img{image-rendering:pixelated}
+.shot-fbox{position:absolute;width:44px;height:44px;margin-left:-22px;margin-top:-22px;pointer-events:none;z-index:2;
+  border:1.5px solid rgba(245,184,81,.92);border-radius:3px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 14px rgba(245,184,81,.32);transition:transform .16s ease-out,opacity .2s}
+.shot-fbox::before,.shot-fbox::after{content:"";position:absolute;background:rgba(245,184,81,.9);left:50%;top:50%}
+.shot-fbox::before{width:8px;height:1px;margin-left:-4px;margin-top:-.5px}
+.shot-fbox::after{width:1px;height:8px;margin-left:-.5px;margin-top:-4px}
+.shot-fbox-lbl{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;
+  padding:2px 7px;border-radius:4px;background:rgba(14,17,20,.84);border:1px solid rgba(245,184,81,.65);
+  color:#f7d288;font-size:10.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.shot-fbox[hidden]{display:none}
+.shot-stage-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:rgba(11,12,14,.72);color:#d7e0e6;font-size:13px;text-align:center;z-index:3;pointer-events:none}
+.shot-stage-msg[hidden]{display:none}
+
+.shot-nudge{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin-top:4px}
+.shot-nudge.bfd{grid-template-columns:repeat(7,minmax(0,1fr))}
+.shot-nudge button{height:21px;padding:0;border-radius:4px;font-size:10px;line-height:19px;cursor:pointer;
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+  background:var(--panel-2);color:var(--ink-2);border:1px solid var(--line);transition:border-color .12s,color .12s,background .12s}
+.shot-nudge button:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.shot-bokeh-blk{display:flex;flex-direction:column;gap:6px;padding:7px 8px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line-2)}
+.shot-bokeh-blk[hidden]{display:none}
+
+.shot-loupe{position:absolute;left:16px;top:16px;width:336px;height:336px;border-radius:10px;overflow:hidden;
+  border:1.5px solid var(--accent);box-shadow:0 12px 38px rgba(0,0,0,.82),0 0 0 1px rgba(0,0,0,.6);
+  background:#090b0e;z-index:12;pointer-events:none}
+.shot-loupe[hidden]{display:none}
+.shot-loupe.pinned{pointer-events:auto;border-color:#7be3ee;
+  box-shadow:0 14px 42px rgba(0,0,0,.88),0 0 0 1.5px rgba(123,227,238,.45)}
+.shot-loupe canvas{display:block;width:100%;height:100%}
+.shot-loupe-peak-cv{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:1}
+.shot-loupe.peaking-on .shot-loupe-peak-cv{display:block}
+.shot-loupe-xh{position:absolute;inset:0;pointer-events:none;z-index:2}
+.shot-loupe-xh::before,.shot-loupe-xh::after{content:"";position:absolute;background:rgba(123,227,238,.56);box-shadow:0 0 2px #000}
+.shot-loupe-xh::before{left:50%;top:calc(50% - 10px);width:1px;height:20px}
+.shot-loupe-xh::after{top:50%;left:calc(50% - 10px);height:1px;width:20px}
+.shot-loupe-meter{position:absolute;left:28%;top:28%;width:44%;height:44%;pointer-events:none;z-index:2;--mb-col:#4fbacb}
+.shot-loupe-meter.near{--mb-col:#f5b942}
+.shot-loupe-meter.peak{--mb-col:#3ce38d}
+.shot-loupe-meter i{position:absolute;width:11px;height:11px;border-color:var(--mb-col);border-style:solid;border-width:0;
+  filter:drop-shadow(0 0 2px rgba(0,0,0,.9));transition:border-color .16s}
+.shot-loupe-meter .c-tl{left:0;top:0;border-top-width:2px;border-left-width:2px}
+.shot-loupe-meter .c-tr{right:0;top:0;border-top-width:2px;border-right-width:2px}
+.shot-loupe-meter .c-bl{left:0;bottom:0;border-bottom-width:2px;border-left-width:2px}
+.shot-loupe-meter .c-br{right:0;bottom:0;border-bottom-width:2px;border-right-width:2px}
+.shot-loupe-bar{position:absolute;left:0;right:0;top:0;height:25px;padding:0 6px;display:flex;align-items:center;justify-content:space-between;gap:4px;
+  background:linear-gradient(180deg,rgba(10,13,18,.92),rgba(10,13,18,.72));border-bottom:1px solid rgba(255,255,255,.1);
+  font-size:10.5px;color:#d8edf2;font-family:"IBM Plex Mono",monospace;z-index:3}
+.shot-loupe-status{font-size:10px;color:#9ee9f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shot-loupe-btns{display:inline-flex;gap:3px;align-items:center;flex-shrink:0}
+.shot-loupe-bar button{background:rgba(255,255,255,.08);color:#cfe7ee;border:1px solid rgba(255,255,255,.16);border-radius:4px;
+  padding:0 5px;height:17px;line-height:15px;font-size:9.5px;cursor:pointer;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.shot-loupe-bar button:hover{background:rgba(79,186,203,.28);border-color:var(--accent)}
+.shot-loupe-bar button.on{background:var(--accent);color:#071317;border-color:var(--accent);font-weight:700}
+.shot-loupe-bar button.pk-on{background:#ff4257;color:#fff;border-color:#ff6677;font-weight:700}
+.shot-loupe-hud{position:absolute;left:0;right:0;bottom:0;padding:4px 7px 5px;z-index:3;
+  background:linear-gradient(0deg,rgba(8,11,16,.94) 68%,rgba(8,11,16,0));font-family:"IBM Plex Mono",monospace;color:#dceef3}
+.shot-lp-row{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:10px;line-height:1.25;margin-bottom:3px}
+.shot-lp-grp{display:inline-flex;align-items:center;gap:4px}
+.shot-lp-lbl{color:rgba(205,225,235,.75)}
+.shot-lp-val{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;color:#9ee9f1}
+.shot-lp-val.near{color:#f5b942}
+.shot-lp-val.peak{color:#3ce38d}
+.shot-lp-tag{font-size:9.5px;padding:0 4px;border-radius:3px;background:rgba(79,186,203,.18);color:#9ee9f1;border:1px solid rgba(79,186,203,.35)}
+.shot-lp-tag.near{background:rgba(245,185,66,.2);color:#f5b942;border-color:rgba(245,185,66,.45)}
+.shot-lp-tag.peak{background:rgba(60,227,141,.22);color:#3ce38d;border-color:rgba(60,227,141,.55);font-weight:700}
+.shot-lp-max{font-size:9.5px;color:rgba(210,228,236,.78);font-variant-numeric:tabular-nums}
+.shot-lp-jump{background:rgba(60,227,141,.16);color:#6af0a9;border:1px solid rgba(60,227,141,.45);border-radius:3px;
+  padding:0 4px;height:15px;line-height:13px;font-size:9.5px;cursor:pointer;font-family:"IBM Plex Mono",monospace;display:none}
+.shot-lp-jump.show{display:inline-block}
+.shot-lp-jump:hover{background:rgba(60,227,141,.32)}
+.shot-lp-track{position:relative;width:100%;height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:visible}
+.shot-lp-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#3c9fb2,#4fbacb);transition:width .16s ease-out,background .16s}
+.shot-lp-fill.near{background:linear-gradient(90deg,#d89624,#f5b942)}
+.shot-lp-fill.peak{background:linear-gradient(90deg,#22c574,#3ce38d)}
+.shot-lp-tick{position:absolute;top:-2px;width:2px;height:9px;border-radius:1px;background:#fff;box-shadow:0 0 5px #3ce38d;display:none;transform:translateX(-1px)}
+.shot-loupe-foot{font-size:9px;color:rgba(202,222,232,.72);margin-top:2px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media(max-width:960px){
+  .shot-sheet{overflow-y:auto}
+  .shotwork{grid-template-columns:minmax(0,1fr);padding:8px 0 36px;gap:8px;flex:0 0 auto}
+  .shotctrl{overflow:visible;padding-right:0}
+  .shotview{order:-1}
+  .shot-stage{min-height:290px;height:48vh;max-height:520px}
+  .shot-loupe{width:220px;height:220px}
+  .shot-notice{margin:8px 10px 0}
+}
+@media(max-width:520px){
+  .top{gap:5px}
+  .top .iconbtn{padding:4px 7px;font-size:11.5px}
+}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head><body>
+<!-- 线图的锐化滤镜（head.html「图表锐化」引用）：只锐化透明度（线的轮廓），颜色照原样——
+     连颜色一起锐化会让浅色曲线发白、轮廓贴着玻璃填充的一侧出黑边。3×3 卷积：#fxSharp 强度 0.5（中心 3、上下左右 −0.5，手机用）；#fxSharpLo 强度 0.25（中心 2、−0.25，电脑 MTF 用，电脑屏像素粗、强了台阶显眼） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="fxSharp" color-interpolation-filters="sRGB"><feConvolveMatrix in="SourceAlpha" order="3" kernelMatrix="0 -0.5 0 -0.5 3 -0.5 0 -0.5 0" result="a"/><feComponentTransfer in="SourceGraphic" result="c"><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer><feComposite in="c" in2="a" operator="in"/></filter><filter id="fxSharpLo" color-interpolation-filters="sRGB"><feConvolveMatrix in="SourceAlpha" order="3" kernelMatrix="0 -0.25 0 -0.25 2 -0.25 0 -0.25 0" result="a"/><feComponentTransfer in="SourceGraphic" result="c"><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer><feComposite in="c" in2="a" operator="in"/></filter></svg>
+<div class="app">
+
+  <div class="top">
+    <h1 class="brand">镜头 MTF 仿真台</h1>
+    <span class="sub">LDM 表格直接编辑 · Layout 与 MTF 实时重算 · 全部计算在本机浏览器完成</span>
+    <span class="spacer"></span>
+    <button class="iconbtn cta" id="shotBtn" type="button">实拍模拟</button>
+    <button class="iconbtn cta" id="cmpBtn" type="button">对比镜头</button>
+    <button class="iconbtn" id="toolBtn" type="button">工具箱</button>
+    <button class="iconbtn" id="aboutBtn" type="button">关于</button>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="切换亮暗主题" title="切换亮暗主题">◐<span class="tbtxt"> 主题</span></button>
+  </div>
+
+  <!-- ============ 系统数据条 ============ -->
+  <div class="sysbar">
+    <label class="fld"><span>孔径定义</span>
+      <select id="apmode" class="w-l">
+        <option value="fno" selected>像方工作 F/#（CODE V）</option>
+        <option value="fnoinf">F/# = EFL/入瞳（Zemax）</option>
+        <option value="epd">入瞳直径 mm</option>
+        <option value="stop">由光阑半孔径浮动</option>
+      </select></label>
+    <label class="fld"><span id="fnoLabel">F/#</span><input class="w-s" id="fno" type="number" step="0.1" min="0.1" value="5"></label>
+    <label class="fld"><span>视场定义</span>
+      <select id="fmode" class="w-s"><option value="angle" selected>角度 °</option><option value="height">实像高 mm</option></select></label>
+    <label class="fld"><span id="fovLabel">半视场 °</span><input class="w-s" id="fov" type="number" step="0.5" min="0" value="20"></label>
+    <label class="fld"><span>离焦 mm</span><input class="w-s" id="defoc" type="number" step="0.01" value="0"></label>
+    <label class="fld"><span title="物面到第 1 面顶点的距离，写 inf 或留空为无限远">物距 MM</span><input class="w-s" id="objd" type="text" value="inf"></label>
+    <label class="fld"><span>频率 cyc/mm</span><input class="w-m" id="freqs" type="text" value="10, 30, 80"></label>
+    <label class="fld"><span>MTF 算法</span>
+      <select id="mtfmode" class="w-s"><option value="diff" selected>衍射</option><option value="geo">几何</option></select></label>
+    <div class="fld chk"><label><input id="aim" type="checkbox" checked> 光线瞄准光阑</label></div>
+    <label class="fld"><span>Layout 着色</span>
+      <select id="colorby" class="w-s"><option value="field" selected>按视场</option><option value="wvl">按波长</option></select></label>
+    <label class="fld"><span>瞳面网格</span>
+      <select id="ngrid" class="w-s">
+        <option value="12">12²</option><option value="16">16²</option>
+        <option value="24">24²</option><option value="32" selected>32²</option><option value="48">48²</option>
+      </select></label>
+    <label class="fld"><span>MTF 视场点</span>
+      <select id="nfield" class="w-s">
+        <option value="6">6</option><option value="9">9</option>
+        <option value="11">11</option><option value="15" selected>15</option>
+        <option value="21">21</option><option value="31">31</option>
+      </select></label>
+    <label class="fld"><span>图示视场</span>
+      <select id="nfviz" class="w-s">
+        <option value="1">1</option><option value="3" selected>3</option>
+        <option value="5">5</option><option value="7">7</option><option value="9">9</option>
+      </select></label>
+    <label class="fld"><span>每视场光线</span>
+      <select id="nviz" class="w-s">
+        <option value="3" selected>3</option><option value="5">5</option>
+        <option value="7">7</option><option value="11">11</option>
+      </select></label>
+  </div>
+
+  <!-- ============ 工作区 ============ -->
+  <div class="work">
+
+    <!-- ---- 左：镜头数据管理器 + 波长 ---- -->
+    <div class="leftcol">
+    <section class="card">
+      <header><h2>镜头数据管理器</h2><span class="grow"></span><span class="badge" id="originBadge" hidden></span><span class="badge" id="surfBadge">—</span><button class="helpbtn" type="button" data-help="ldmHelp" aria-controls="ldmHelp" aria-expanded="false" aria-label="使用说明">?</button></header>
+      <div class="ldmbar">
+        <div class="ldmrow">
+          <label class="cfgsel"><span>品牌</span><select id="brand" aria-label="镜头品牌"></select></label>
+          <select id="ex" aria-label="载入镜头" title="↑ / ↓ 方向键逐颗翻看（光标不在输入框里时），翻到品牌头尾自动进入上一个 / 下一个品牌"></select>
+          <button class="btn" id="luckyBtn" type="button" title="随机抽一颗：全库里随便抽一颗镜头（不会抽到当前这颗）。直接打开网站时第一颗也是随机抽的" aria-label="随机抽一颗镜头">抽一颗</button>
+          <label class="cfgsel" id="cfgWrap" style="display:none"><span>结构</span><select id="cfg" aria-label="多重结构 / 变焦位置"></select></label>
+          <span class="zoomgrp" id="zoomWrap" hidden><label class="cfgsel"><span>焦距 <i>mm</i></span><input id="zoomF" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="目标焦距（mm）"></label><button class="btn" id="zoomBtn" type="button">变焦</button></span>
+          <button class="btn" id="impBtn" type="button" title="导入镜头文件（CODE V .seq / Zemax .zmx）；也可以选 ZoomCam 导出的「凸轮数据.json」，挂到当前镜头上">导入 .seq / .zmx</button>
+          <input type="file" id="impFile" accept=".seq,.SEQ,.zmx,.ZMX,.len,.txt,.json" style="display:none">
+          <button class="btn" id="expZmx" type="button" title="把当前镜头（含全部多重结构、表里改过的数据、渐晕、通光）存成 Zemax .zmx，OpticStudio 直接打开">导出 .zmx</button>
+          <button class="btn" id="expSeq" type="button" title="把当前镜头（含全部多重结构、表里改过的数据、渐晕、通光）存成 CODE V .seq；孔径写入瞳直径，玻璃对照写在文件头注释里">导出 .seq</button>
+        </div>
+        <div class="ldmrow">
+          <div class="btngrp">
+            <button class="btn" id="insBtn" type="button">插入面</button>
+            <button class="btn" id="delBtn" type="button">删除面</button>
+            <button class="btn" id="stopBtn" type="button">设为光阑</button>
+            <button class="btn" id="focusBtn" type="button">最佳对焦</button>
+            <button class="btn" id="vigBtn" type="button" title="按镜片的真实通光重算本结构的渐晕系数（CODE V 的 SET VIGNETTING）">一键渐晕</button>
+          </div>
+          <span class="grow"></span>
+          <div class="btngrp">
+            <button class="btn" id="undoBtn" type="button" title="撤销上一步（Ctrl+Z）" disabled>撤销</button>
+            <button class="btn" id="redoBtn" type="button" title="重做（Ctrl+Shift+Z / Ctrl+Y）" disabled>重做</button>
+            <button class="btn" id="resetBtn" type="button" title="回到刚载入示例 / 刚导入 .seq 时的状态" disabled>恢复初始</button>
+          </div>
+        </div>
+      </div>
+      <button class="mfold" type="button" data-fold="ldmScroll" data-label="面数据表格" aria-controls="ldmScroll" aria-expanded="false"><span>展开面数据表格</span><i aria-hidden="true">▾</i></button>
+      <div class="ldmscroll mfolded" id="ldmScroll">
+        <table class="lde" id="lde">
+          <thead id="ldeHead"></thead>
+          <tbody id="ldeBody"></tbody>
+        </table>
+      </div>
+      <button class="mfold" type="button" data-fold="lensSpec" data-label="镜头信息卡" aria-controls="lensSpec" aria-expanded="false"><span>展开镜头信息卡</span><i aria-hidden="true">▾</i></button>
+      <div class="spec mfolded" id="lensSpec" hidden></div>
+      <div id="msgs"></div>
+      <div class="helpwrap" id="ldmHelp" hidden>
+        <p class="note"><b>随机抽一颗</b>：直接打开网站（地址里不带镜头状态）时，第一颗镜头是从全库里随机抽的，每次都不一样；镜头下拉旁边的<b>抽一颗</b>随时再抽，每颗镜头机会均等、不会抽到当前这颗。带着状态的链接（刷新页面、别人分享的地址）照旧打开原来那颗。</p>
+        <p class="note"><b>逐颗翻看</b>：光标不在输入框里时，键盘 <b>↓ / ↑</b> 切到下一颗 / 上一颗镜头，翻到一个品牌的头尾会接着进入下一个 / 上一个品牌，像看幻灯片一样一路看下去；按住不放时下拉跟着走，松手才载入那一颗。</p>
+        <p class="note"><b>编辑</b>：直接改单元格；点「表面编号」格可把该面设为光阑。手机上面数据表格、镜头信息卡、波长设置都默认收起（选完镜头往下一屏左右就是 Layout 和 MTF），点各自的「展开…」再看 / 改。</p>
+        <p class="note"><b>镜头信息卡</b>（表格下面那块）：上半是<b>标称</b>——专利号（点开是 Google Patents 检索）、型号代码、卡口 / 画幅 / 类型、标称焦距与光圈、发售年份，来自《镜头仿真进度表》，由 <code>tools/specs_import.py</code> 写进 <code>lenses/meta.json</code>；表里没有的镜头（唯卓仕、七工匠等）只有下半。下半是<b>本页按当前状态算出来的</b>：焦距、F/#、总长、后截距、入瞳、最大像高、片数，以及大致性能——轴上 / 边缘 RMS、前两个频率的中心 / 边缘 MTF、边缘通光率、最大畸变。改表格、切结构、改物距都会跟着刷新；标称值不变，两边对不上就是数据本身和产品的差别。信息卡下面那个琥珀色提示框<b>只在有需要处理的事时出现</b>（导入文件的解析警告、找不到的玻璃、最佳对焦 / 一键渐晕的结果、渐晕表与瞄准设置不一致、衍射采样不足等）；每颗镜头的数据来源与录入说明放在表头「专利 / 逆向」徽标的悬停提示里。</p>
+        <p class="note"><b>物面与最佳对焦</b>：物面那一行的厚度就是<b>物距</b>，和顶栏「物距」是同一个量，改哪边都行，写 inf 为无限远；有多重结构时会写回当前结构。改完按<b>最佳对焦</b>：镜头有多个对焦结构时，按<b>镜头自己的对焦群</b>重新对焦——同一焦段、不同物距的几个结构相差的那几个间隔就是对焦群（浮动对焦的几组也一起认出来），把它们按 1/物距 插值成一条对焦凸轮，沿凸轮找<b>轴上 RMS 最小</b>的位置写回表里，<b>像面不动</b>，总长守恒。变焦镜头按<b>当前所在的焦段</b>对焦：先从表里的变焦间隔反推出焦段，再用相邻两个焦段各自的对焦凸轮插出这个焦段的对焦凸轮——正好在文件焦段上时就是那个焦段自己的凸轮，变焦到中间焦段以后也对得上。认不出对焦群（单结构、同物距几组不同间隔、对焦时曲率也在变、插删过面）时退回老办法：移动像面，写进「离焦」。物距超出文件给的对焦行程会提示是外推。</p>
+        <p class="note"><b>变焦</b>（只在变焦镜头上出现，结构下拉旁边的「焦距 mm」）：填焦距按「变焦」或回车。多重结构里<b>物距无限远、间隔却各不相同</b>的几个结构就是文件给出的几个焦段；各变焦间隔对 <b>1/f 做自然三次样条插值</b>得到变焦凸轮，焦距按<b>对到无限远时的 EFL</b> 精确反解（镜身刻度的意思——对焦群一动 EFL 就跟着变，只看插值结果能差 0.4 mm），再沿插值出来的对焦群按「最佳对焦」同一判据对到当前物距，像面不动；对近处时状态栏的 EFL 会比填的小一点，那是对焦呼吸。各焦段 F/# 不同的跟着插值；渐晕用的是「按通光」的表就在新焦段上按真实通光重算，用文件系数的就在两侧焦段之间插值。<b>中间焦段是估计</b>：文件只给了几个焦段，节点之间真正的凸轮不知道。拿 FE 12-24 GM 的 5 个焦段做留一法（拿掉一个、用其余的预测它，对焦后比画质），1/f 自然样条的 0.7 视场 RMS 平均是真值的 1.6 倍、最差 2.2 倍，按焦距直线插值是 5~11 倍；实际用时节点间距只有留一法的一半，误差更小，但离轴画质仍只供参考；<b>文件焦段稀、相距远时误差会大得多</b>——尼康 Z 24-70 II 只给了 24.7 / 50 / 67.9 三个焦段，插到 30 mm 边缘 RMS 57 µm，两端焦段只有 14 / 20 µm，多半是凸轮猜偏了，提示里会单独警告。填的焦距离文件焦段不到 0.05% 就直接用那个焦段的原始数据。</p>
+        <p class="note"><b>变焦凸轮数据</b>：镜头带凸轮数据时（ZoomCam_Test 导出的 <code>&lt;tag&gt;_凸轮数据.json</code>，镜头库里由 <code>tools/camattach.js</code> 挂上；也可以在当前镜头上按「导入」选这个 .json 现场挂，先和镜头的 ∞ 结构逐个对账，差超过 20 µm 不挂），变焦和对焦都按它走，不再从多重结构里猜：<b>变焦</b>取 ∞ 节点（CODE V 逐点评价过的凸轮，一般 161 个，间距 0.5°）在 x = −1/f 上的样条值，参数修到本页 EFL 正好等于填的焦距；∞ 位置直接用节点、不再按轴上 RMS 重新对焦（凸轮是按 MTF 判据求的）。<b>对焦</b>按对焦表：对焦间隔 = 节点的 ∞ 位置 + 表里的增量，行内按 1/D 线性（D = 物面到像面，本页「物距」加上第 1 面到像面），焦段之间按 ln f 线性；比表里最近的物距还近会外推并提示，比该焦段的最近对焦距离还近就夹到最近对焦距离。<b>F/#</b> 按表里的工作 F/#（光阑物理大小固定）等比例跟着变。「最佳对焦」这时就是查对焦表：先按表格里的变焦间隔认出在凸轮的哪一点，再对到当前物距。信息卡上会多一段「变焦凸轮」，写着数据来源、节点数和当前在凸轮上的焦距与转角。</p>
+        <p class="note"><b>半孔径</b>：格子里有数（CODE V 的 CIR 或手填）是<b>硬光阑</b>，追迹时光线超出即被挡。没数的面用<b>灰字</b>显示参考值，不挡光，鼠标停上去看来源：文件里写死的通光（Zemax 固定 DIAM / FLAP，「一键渐晕」和 Spot 按它逐面裁剪）→ 文件的半口径（Zemax 自动 DIAM，只用于画图）→ 本页按光线包络算的画图半径。在灰字格里填数就变成硬光阑。</p>
+        <p class="note"><b>多重结构</b>：.seq 里的 <code>ZOO</code> 记录（结构数、各结构标题、逐结构的 FNO / 面厚度 / 曲率 / 渐晕系数）会读进来，用工具栏「结构」下拉切换，<b>随结构变化的格子在表里标了色</b>，改这些格子会写回当前结构。物面厚度（<code>ZOO THI S0</code>）落到顶栏「物距」，因此近摄结构按<b>有限共轭</b>追迹：光线从物点发出而非平行入射，F/# 用像方工作 F/#（由近轴边缘光线角 1/(2|u′|) 反解入瞳），状态栏 RED 给出放大倍率。</p>
+        <p class="note"><b>光线瞄准默认开着</b>：归一化瞳坐标只有定义在<b>光阑面</b>上才有意义。关掉的话它落在近轴入瞳上，视场一大瞳像差就把这个参数化整个扭掉——FE 14mm F1.8 GM 的 56.7° 视场上，u = −1…+1 只覆盖光阑的 +0.13…+0.84，主光线（u=0）落在 0.47 处，整束光线跑到光阑上半边，下缘瞳位置和边角 MTF 全错；FE 35mm F1.4 GM 的 32.4° 则是 u = −1 落到光阑外 1.20 倍处。规规矩矩的镜头开不开几乎没差（85 GM II / 55ZA / CODE V 对照实测 MTF 差 ≤ 0.005），代价是追迹慢一些。</p>
+        <p class="note"><b>渐晕</b>：若文件带 <code>SETVIG</code> / <code>VDYN·VCYN</code> 存的 VUY/VLY/VUX/VLX，瞳区间直接按它逐视场插值取，不再靠通光孔径反推——很多 .seq 只在像面写 CIR，镜片没有孔径数据，这时这张表是唯一依据。</p>
+        <p class="note"><b>一键渐晕</b>：文件存的系数常常和它自己的通光对不上（Zemax 的浮动通光逐结构重算，系数却只存了一份），画出来就是光线穿出镜片。按 CODE V 的 <code>SET VIGNETTING</code> 重算<b>当前结构</b>的渐晕系数——把 ±Y / ±X 四条边缘光线二分推到「刚好通过全部真实通光」为止，21 个视场点，能收紧也能放开。判据只认<b>写死的</b>通光（CODE V 的 CIR、Zemax 的固定 DIAM 与浮动通光 FLAP）；自动算出来的 DIAM 是光线包络反推的，不是物理孔径，不参与；<b>光阑面也不参与</b>——归一化瞳坐标 ±1 定义的就是它的边缘，它不会渐晕自己。<b>弧矢跨度在子午瞳的中心那一行量</b>，不是在 y = 0 上量：渐晕后的瞳是偏心的（FE 85mm F1.4 GM II 最大视场瞳心在 −0.32），在 y = 0 上量等于量到瞳边缘的一条弦，弧矢瞳会小掉一大截（0.52 而不是 0.86），MTF 反而虚高。Zemax 的 VDX/VCX 也是这个意思——X 边缘光线走的是 Py′ = VDY 那一行。<b>库里的镜头已经逐结构预先跑过一遍</b>（<code>tools/setvig.js</code>），载入即生效，按钮显示为「渐晕：按通光」；再按一下即换回文件自带的系数，可以直接看出偏了多少，Ctrl+Z 也能来回。没有渐晕系数的镜头（瞳本来就按通光实时追迹）不预算；另外几种情况也<b>有意跳过</b>并在提示里说明原因：<b>写死通光的面数达不到下限</b>（至少 4 个面、且至少占总面数的 20%；拿 3 个面去解 21 个视场的渐晕剖面，解出来的瞳只是这 3 个面的形状，和真实镜筒无关）、真实通光太少（定不出渐晕剖面）、<b>通光够多但全程只有一个面在限制光瞳</b>（真正卡光的面没写进文件，放开只会把瞳算得比实际大），以及<b>写死的通光其实挡不住任何光线</b>——按文件自带的渐晕系数追一遍包络，如果每个通光都 ≥ 自己的包络，说明它们只是被 Zemax 的 Set Semi-Diameters 冻结下来的自动半口径，不含新信息（FE 16mm F1.8 G 的 S16 写死 8.80，而文件渐晕追出来的包络正好是 8.8025）。这几种都保留文件自带的系数，按钮仍可手动按。拿带 SETVIG 的 CODE V 文件反过来校验，本页重算的系数与文件自带的差 ≤ 0.03（归一化瞳坐标，满瞳半宽 = 1）。</p>
+        <p class="note"><b>撤销</b>：所有改动（含「最佳对焦」写入的对焦群间隔或离焦量、改物距、插删面、波长预设、粘贴）都可 <b>撤销 / 重做</b>，快捷键 Ctrl+Z / Ctrl+Shift+Z（光标停在输入框里时让给浏览器的文本撤销）；<b>恢复初始</b>回到刚载入示例或刚导入 .seq 时的状态，这一步本身也能撤销。</p>
+        <p class="note"><b>多线程</b>：MTF vs 视场（主页面和对比页）按视场分给后台线程算——线程数 = CPU 逻辑线程数 − 1（留一个给页面，最多 15 个），谁空了谁领下一个视场，外圈视场先派。每个线程拿到的是同一份系统、算的是同一段代码，结果和单线程<b>逐位相同</b>（全库 614 颗逐视场比对过：衍射 24² / 6 视场的第一个结构、几何 16² / 9 视场的最后一个结构，每个数都一样）。8 核 16 线程的笔记本上 FE 12-24mm GM（衍射、32² 网格，时间含光路图和像差图）：6 个视场 349 → 148 ms，11 个 570 → 190 ms，31 个 1.45 s → 0.34 s；视场越多越划算，最外圈那个视场最慢、决定总时间。算的时候页面不卡，改参数可以接着改，只画最后一次的结果。后台线程还没准备好时（单文件版刚打开的第一次计算）仍在主线程算；浏览器不支持或后台线程出错时自动退回单线程。底部状态栏写着这次用了几个线程。MTF 还在算的时候点「复制图片」会提示稍后再复制（屏幕上还是上一次的图）；最佳对焦、一键渐晕、变焦、导出、Spot 用的都是最新的系统，不用等 MTF 算完。</p>
+        <p class="note"><b>粘贴</b>：从 Excel / 专利表格复制多行多列，选中起始格 Ctrl+V 即整块填入（列顺序 Radius→厚度→玻璃→半孔径→圆锥→A4 A6 A8…），行数不够会自动补。</p>
+        <p class="note"><b>非球面</b>：A4 A6 A8… 每项一列，列不够时最右会自动多出一列；表格可左右滚动。<b>扩展奇次非球面</b>（Zemax 的 <b>XOSPHERE</b>，富士等专利里印成 A3…A20 那种带奇数次的级数）表面类型列显示「扩展奇次」，系数格依次是 <b>Rn A1 A2 … AN</b>：z = 圆锥 + Σ A<sub>j</sub>·(r/Rn)<sup>j</sup>，数字就是文件 / 专利印的原值，不做换算；要手工把一面改成这种，在它第一个系数格写 <b>XODD</b>，格子会右移成 Rn A1 …；清空全部系数换回球面。同一颗镜头里偶次和扩展奇次混用时，表头上下两行分别标两种的项名。早先的写法（第一格写 <b>ODD</b>，后面是已除掉 Rn 的 r¹ r² r³ … 实际系数）照旧认。</p>
+        <p class="note"><b>材料</b>：直接写牌号，内置 <b id="glassN">—</b> 种厂商目录玻璃（SCHOTT / OHARA / HOYA / HIKARI / CDGM / SUMITA / NHG / CHINA / SPECIAL 等 19 家），输入时会自动补全；重名可用 <b>牌号_目录</b> 指定（<b>H-ZF72A_CDGM</b>、<b>NBFD25_HOYA</b>、<b>SBSL7_OHARA</b>）。查不到的写 <b>nd/vd</b>（如 <b>1.7292/54.7</b>）或 6 位 <b>MIL 代码</b>（如 <b>517640</b>）按模型玻璃算；写 <b>nd/vd/ΔPg,F</b> 三段可指定反常色散。<b>玻璃偏移解</b>写成 <b>牌号~Δnd~Δνd</b>（如 <b>S-NBH52V~-0.00735~-2.6561</b>）：照搬基准玻璃的色散曲线形状、只把 n<sub>d</sub> 和 ν<sub>d</sub> 挪到偏移后的值，相对部分色散不变，对应 Zemax 的 <code>GLAS … 4 … Δnd Δνd</code>，专利仿真里用来还原没有等效牌号的元件。留空为空气。CODE V 的<b>数字式虚拟玻璃</b> <b>nnnnnn.vvvvvv</b>（如 <b>560412.639175</b> → n<sub>d</sub> 1.560412 / ν<sub>d</sub> 63.9175，整数部分 =(n<sub>d</sub>−1)×10⁶、小数部分 = ν<sub>d</sub>/100）也认，常见于複合型非球面的树脂层；认不出来整个面会被当成空气，所以宁可解错也要解。<b>但这只是兜底，解出的 ν<sub>d</sub> 已知不可信</b>——同一片树脂，原始文件写的是 1.56093 / 36.6，CODE V 重导出后按上式解出来是 63.9175。每遇到一个都会把面号和解出的值列进导入提示；<b>出现这种写法基本说明该文件是 CODE V 往返导出的产物</b>，建议回去用原始文件。</p>
+        <p class="note"><b>导出</b>：「导出 .zmx」「导出 .seq」把<b>当前镜头连同全部多重结构</b>存成 Zemax / CODE V 文件，写的就是本页此刻在算的东西——表里改过的数据（当前结构直接取表格，其它结构取各自存的厚度 / 半径 / 物距 / F/#）、离焦、视场（库里镜头用原文件那几个）、各结构的渐晕系数、真实通光、偏移解玻璃、偶次 / 扩展 / 奇次非球面和衍射面。.zmx 的孔径照本页的定义写（像方 F/#、工作 F/#、入瞳直径、光阑浮动）；.seq 一律写入瞳直径（CODE V 的 FNO 在近摄时是工作 F 数，和像方 F/# 不是一个量），CODE V 没有偏移解，那几片写成数字式模型玻璃，CODE V 自带目录里没有的少数新牌号（S-LAH66N、S-LAL18N 等）也写成模型玻璃，玻璃对照写在文件头注释里。导出的文件能用「导入」原样读回来；在 OpticStudio 24.2 和 CODE V 2026 里打开，各结构焦距 / 入瞳 / 总长和原文件一致。</p>
+        <p class="note"><b>导入</b>：<b>CODE V .seq</b> 读面数据 / CIR 通光 / ASP 非球面（到 J = r²⁰）/ SPS ODD 奇次非球面 / DIF DOE 衍射面 / STO / FNO·EPD / WL·WTW·REF / YRI·YAN / SETVIG 渐晕 / ZOO 多重结构 / 数字式虚拟玻璃（xxxxxx.yyyy 和 nd:νd 两种写法）；<b>Zemax .zmx</b>（UTF-16 或 UTF-8）读 SURF·CURV·DISZ·GLAS·CONI·PARM / STOP / FNUM·ENPD / FTYP·YFLN / WAVM·PWAV / VDYN·VCYN 渐晕 / MNUM·THIC·APER·FVCY 多重结构。两种格式走的是同一份解析代码，命令行批量转换用的也是它。</p>
+      </div>
+    </section>
+
+    <!-- ---- 波长 ---- -->
+    <section class="card">
+      <header><h2>波长</h2><span class="grow"></span><span class="badge" id="wlBadge">—</span><button class="helpbtn" type="button" data-help="wlHelp" aria-controls="wlHelp" aria-expanded="false" aria-label="使用说明">?</button></header>
+      <button class="mfold" type="button" data-fold="wlBar wlScroll" data-label="波长设置" aria-controls="wlBar wlScroll" aria-expanded="false"><span>展开波长设置</span><i aria-hidden="true">▾</i></button>
+      <div class="ldmbar mfolded" id="wlBar">
+        <div class="ldmrow">
+        <div class="btngrp">
+          <button class="btn" id="wlAdd" type="button">加一行</button>
+          <button class="btn" id="wlDel" type="button">删末行</button>
+        </div>
+        <select id="wlPreset" aria-label="载入波长预设">
+          <option value="" selected>载入预设…</option>
+          <option value="p1">d 单色（587.6）</option>
+          <option value="p3">F d C 等权</option>
+          <option value="p5">可见光 5 线（10/27/29/23/11）</option>
+          <option value="vis">VIS Weighted（C–g，5500 K 黑体）</option>
+          <option value="leica">Leica Weighted（455–644）</option>
+          <option value="jp">日本厂商光谱权重</option>
+        </select>
+        </div>
+      </div>
+      <div class="wlscroll mfolded" id="wlScroll">
+        <table class="lde wl" id="wlTable">
+          <thead><tr>
+            <th style="min-width:32px">#</th>
+            <th style="min-width:86px">波长 nm</th>
+            <th style="min-width:60px">权重</th>
+            <th style="min-width:54px">占比</th>
+            <th style="min-width:70px">绘图颜色</th>
+            <th style="min-width:36px">主</th>
+          </tr></thead>
+          <tbody id="wlBody"></tbody>
+        </table>
+      </div>
+      <div class="helpwrap" id="wlHelp" hidden>
+        <p class="note"><b>预设</b>：可见光 5 线（10/27/29/23/11）、<b>VIS Weighted</b>（C–g 五线按 5500 K 黑体加权，权重 0.898/0.973/1.000/0.984/0.911）、<b>Leica Weighted</b>（短端截到 455 nm、长端用 C′ 线 643.8 nm，权重 7/8/9/7/4）、<b>日本厂商光谱权重</b>（3/22/30/12/3，重心压在 e 线）。主波长一律取 <b>546.1 nm（e 线绿光）</b>——「F d C 等权」和「d 单色」里没有这条线，只能退回 d 线 587.6。绘图颜色<b>按波长的真实谱色</b>算：CIE 1931 配色函数（Wyman/Sloan/Shirley 多高斯拟合）→ sRGB，出色域直接截负、色相饱和度不动、亮度归一到同一目标，所以深浅两个主题下都看得清。改波长会自动重算颜色。</p>
+        <p class="note">权重按<b>通量</b>参与多色 MTF 合成——各波长的复数 OTF 加权求和后取模，参考点是多色质心，因此色焦移会如实压低 MTF。<b>主波长</b>用于近轴量、光线瞄准、衍射极限参考线和单色 Layout。颜色可点开手动改，改到波长上就会被重算回谱色。Layout 切到「按波长着色」时使用（同时用线型区分，不只靠颜色）。</p>
+      </div>
+    </section>
+
+    <!-- ---- 相对照度（默认收起，紧贴波长卡片下方） ---- -->
+    <section class="card collapsed" id="riCard">
+      <header class="rihead" id="riHead">
+        <h2>相对照度 vs 视场</h2>
+        <span class="grow"></span>
+        <button class="hbtn" id="riCopy" type="button" data-copy="ri" hidden title="把图连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button>
+        <span class="badge live" id="riBadge" title="最边缘视场的相对照度（以轴上 0 视场为 100%）及等效暗角档数">—</span>
+        <button class="hbtn" id="riToggle" type="button" aria-controls="riBody" aria-expanded="false" title="展开或收起相对照度曲线">展开 ▾</button>
+        <button class="helpbtn" id="riHelpBtn" type="button" data-help="riHelp" aria-controls="riHelp" aria-expanded="false" hidden aria-label="使用说明">?</button>
+      </header>
+      <div class="ribody" id="riBody" hidden>
+        <div class="plotwrap"><svg class="plot" id="ri" role="img" aria-label="相对照度随视场变化曲线"></svg></div>
+        <div class="legend" id="riLegend"></div>
+        <div class="hoverbar mono" id="riHover">把指针移到图上可读取任意视场的相对照度与暗角 EV。</div>
+        <div class="helpwrap" id="riHelp" hidden>
+          <p class="note"><b>算的是什么</b>：参考 CODE V 官方宏 <code>Relillum.seq</code> / <code>TRA_1FLD</code> 的物理定义（朗伯物源），逐视场计算像空间出瞳的<b>投影立体角</b> Ω′<sub>proj</sub> = ∬ dL′ dM′（通光光线束在像空间方向余弦平面上张成的有效面积），除以轴上视场（0 视场 = 100%）得到相对照度，并换算为暗角档数 EV = log<sub>2</sub>(RI)。</p>
+          <p class="note"><b>包含与不含什么</b>：方向余弦面积天然、严格地包含 <b>cos⁴θ 自然暗角</b>、像方远心度、光瞳像差（如超广角逆焦镜头的出瞳放大补偿）以及镜片真实通光孔径造成的「猫眼」机械渐晕；默认不含各玻璃牌号的体吸收与 CODE V 假设的单层 MgF₂ 镀膜反射（现代镜头多为宽带多层 AR 镀膜；在 14 / 35 / 55 / 85 mm 等代表镜头上与 CODE V <code>TRA_1FLD</code> 的纯几何投影立体角比值差 ≤ 0.3%，与含单层镀膜及体吸收的完整 <code>Relillum.seq</code> 差 ≤ 0.6%）。</p>
+          <p class="note"><b>通光裁剪口径</b>：与 Spot / 一键渐晕统一——写死通光达到 ≥ 4 面且 ≥ 20% 总面数时，逐面按真实通光孔径裁剪（猫眼形状准确，改 F/# 收光圈自动生效）；不足时退回当前渐晕表的等效椭圆瞳，图例中会标明所用口径。默认收起时仅计算轴上与最边缘两视场（几毫秒）用于显示边缘照度，展开后按需计算完整 21 点曲线。</p>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <!-- ---- 右：Layout + MTF ---- -->
+    <div class="viewcol">
+      <section class="card">
+        <header><h2>2D Layout</h2><span class="grow"></span><span class="hdrbtns"><button class="hbtn" id="layZoomMode" type="button" hidden title="变焦镜头：上下画广角 / 中焦 / 长焦三态（物距无限远，像面对齐），并画出各组随变焦的移动轨迹">变焦三态</button><button class="hbtn" id="layZoomRays" type="button" hidden title="变焦三态里画三视场光路（0 / 0.5 / 1.0 倍最大像高），每一态的渐晕按该焦段的真实通光现算">光路</button><button class="hbtn" id="layZoomOut" type="button" title="缩小（滚轮也可以）">−</button><span class="hzoom" id="layZoomLbl" title="当前缩放；拖动平移，双击复位">1.0×</span><button class="hbtn" id="layZoomIn" type="button" title="放大（滚轮也可以）">+</button><button class="hbtn" id="layZoomReset" type="button" title="复位到整图（双击图也可以）">复位</button><button class="hbtn" id="layCopy" type="button" data-copy="layout" title="把当前视图（含缩放）连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button></span><span class="badge" id="layoutBadge">—</span></header>
+        <div class="plotwrap"><svg class="plot" id="layout" role="img" aria-label="镜头二维结构图与光线追迹"></svg></div>
+        <div class="legend" id="layoutLegend"></div>
+      </section>
+
+      <section class="card">
+        <header><h2>MTF vs 视场</h2><span class="grow"></span><button class="hbtn" type="button" data-copy="mtf" title="把图连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button><span class="badge live" id="perfBadge">—</span></header>
+        <div class="plotwrap"><svg class="plot" id="mtf" role="img" aria-label="调制传递函数随视场变化曲线"></svg></div>
+        <div class="legend" id="mtfLegend"></div>
+        <div class="hoverbar mono" id="hover">把指针移到图上可读取任意视场的 T / S 数值。</div>
+        <details class="tbl">
+          <summary>MTF 数据表</summary>
+          <div class="tblwrap"><table class="data" id="mtfTable"></table></div>
+        </details>
+      </section>
+
+      <section class="card" id="aberCard">
+        <header><h2>球差 · 场曲/像散 · 畸变</h2><span class="grow"></span><button class="hbtn" type="button" data-copy="aber" title="把图连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button><span class="badge" id="aberBadge">—</span></header>
+        <div class="plotwrap"><svg class="plot" id="aber" role="img" aria-label="纵向球差、像散场曲与畸变曲线"></svg></div>
+        <div class="legend" id="aberLegend"></div>
+      </section>
+
+          </div>
+  </div>
+
+  <!-- ============ 光线扇形 ============ -->
+  <section class="card">
+    <header><h2>光线扇形（Ray Fan）</h2><span class="grow"></span><label class="hdrsel">刻度 ±<select id="fanscale" aria-label="光线扇形纵向刻度"><option value="0" selected>自动</option><option value="0.005">0.005</option><option value="0.01">0.01</option><option value="0.02">0.02</option><option value="0.05">0.05</option><option value="0.1">0.1</option><option value="0.2">0.2</option><option value="0.5">0.5</option></select> mm</label><button class="hbtn" type="button" data-copy="fan" title="把图连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button><span class="badge" id="fanBadge">—</span></header>
+    <div class="plotwrap"><svg class="plot" id="fan" role="img" aria-label="各视场的子午与弧矢光线像差曲线"></svg></div>
+    <div class="legend" id="fanLegend"></div>
+  </section>
+
+  <!-- ============ Spot · 虚化光斑 ============ -->
+  <section class="card">
+    <header><h2>Spot · 虚化光斑</h2><span class="grow"></span><button class="hbtn" type="button" data-copy="spot" title="把图连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button><span class="badge" id="spotBadge">未计算</span><button class="helpbtn" type="button" data-help="spotHelp" aria-controls="spotHelp" aria-expanded="false" aria-label="使用说明">?</button></header>
+    <div class="ldmbar spotbar">
+      <div class="ldmrow">
+        <label class="fld sp-um"><span>目标光斑 <i>µm</i></span><input id="spotUm" type="number" step="50" min="20" value="600"></label>
+        <label class="fld sp-nf"><span>视场点数</span><select id="spotNF"><option value="4">4</option><option value="6" selected>6</option><option value="8">8</option></select></label>
+        <label class="fld sp-n"><span>每格每波长光线</span><select id="spotN"><option value="20000">2 万</option><option value="50000" selected>5 万</option><option value="100000">10 万</option><option value="300000">30 万</option></select></label>
+        <label class="fld sp-eng"><span>计算引擎</span><select id="spotBackend" title="GPU 单精度混合管线；数值对照可选择 JavaScript 双精度"><option value="js" selected>JavaScript（双精度 · 多线程）</option><option value="gpu">WebGPU（单精度）</option></select></label>
+        <label class="fld sp-wl"><span>波长</span><select id="spotWl"><option value="all" selected>全部</option><option value="pri">只主波长</option></select></label>
+        <label class="fld sp-px"><span>每格渲染像素</span><select id="spotPx"><option value="320">320</option><option value="400" selected>400</option><option value="500">500</option></select></label>
+        <span class="grow"></span>
+        <button class="btn primary" id="spotBtn" type="button">生成 Spot</button>
+        <button class="btn" id="spotStop" type="button" disabled>停止</button>
+      </div>
+      <div class="spotprog" id="spotProg" hidden><div class="spotprogbar" id="spotProgBar"></div><span class="spotprogtxt" id="spotProgTxt"></span></div>
+    </div>
+    <div class="spotwrap"><div class="spotempty" id="spotEmpty">按「生成 Spot」开始：镜头与像面不动，只把物点移到对焦距离和焦后 / 焦前两个物距上，出各视场的光斑。一次几十万条光线，不跟着编辑自动重算。</div><div class="spotgrid" id="spotGrid"></div></div>
+    <div class="legend" id="spotLegend"></div>
+    <div class="helpwrap" id="spotHelp" hidden>
+      <p class="note"><b>算的是什么</b>：几何点列图。镜头结构、光圈、像面位置都按当前状态不动，物点放在三个物距上——对焦物距（当前「物距」，无限远也可以），以及自动搜出来的<b>焦后</b>（更远）和<b>焦前</b>（更近）两个物距：搜索条件是<b>轴上离焦光斑外径 = 目标光斑</b>（默认 600 µm），在 1/物距 上两轮网格 + 插值。无限远对焦只有焦前。每一行共用同一组物方视场角（按当前视场定义等分，视场角在对焦物距上换算）。</p>
+      <p class="note"><b>光斑形状从哪来</b>：瞳面在光阑上分层随机采样，每条光线瞄准光阑；谁把光线挡掉决定了形状。镜头有足够多写死的真实通光（CIR / 固定 DIAM / FLAP，门槛和「一键渐晕」一样：≥4 个面且 ≥20%）就<b>逐面裁剪，猫眼是真的</b>；不够就退回渐晕系数给的等效椭圆瞳，光斑只能是椭圆——用的是哪种写在图下面。400 µm 量级的离焦盘上衍射没有意义，不算。</p>
+      <p class="note"><b>读数</b>：D = 全部波长落点离主光线的最大距离 ×2；rms = 主波长落点对自身质心的 RMS；T = 主波长通过率（瞳面均匀采样里通过的比例）。每一行按该行最大光斑取同一比例尺，所以同一行里格子之间的大小可以直接比。亮度映射：能量占 90% 的阈值映到中灰，再往上柔和压到白，离焦盘的亮环和对焦光斑的核心都看得见。</p>
+      <p class="note"><b>怎么画的</b>：普通点列图。瞳面分层随机取点，每条光线追到像面点亮一个像素，各波长按颜色叠加，密处到白。颜色按「无渐晕的均匀盘应当是白的」做了白平衡，色边才是真的色差而不是权重偏色。不做衍射。</p>
+      <p class="note"><b>性能</b>：计算在后台 Worker 中进行，逐格出图。「计算引擎」有两个：<b>JavaScript（双精度）</b>是默认，<b>多线程</b>：按 CPU 逻辑线程数开后台线程（留一个给页面，最多 15 个），每格（物距 × 视场 × 波长）的随机瞳点只跟格子编号有关，所以分给哪个线程都一样，结果和单线程逐位相同。8 核 16 线程的笔记本上，5 万条 × 5 波长 × 6 视场 × 2 行（约 300 万条）从单线程 15.5 s 降到 2.7 s，「30 万」档约 12 s；<b>WebGPU（单精度）</b>同样的设置约 1.5 s，GPU 搜索物距、生成光线、重瞄准、追迹、统计和成图，主光线与瞄准表仍由 CPU 双精度建立，图像先返回、统计标签随后显示。两者读数逐格对过（FE 12-24 GM，12 格的 D / rms / T 全部一致）。<b>选了 WebGPU 才开始编译着色器</b>，下拉项上会显示「编译中」：Windows 的 Intel 核显上约 6 秒，编译期间点「生成」会等它。编译好的 GPU 设备、着色器和光学准备数据在本页内复用，中途切到 JavaScript 算也不会丢；按「停止」后要重新编译。浏览器不支持 WebGPU 时这一项是灰的。格子的显示宽度随卡片调整，「每格渲染像素」决定画布分辨率。修改镜头参数不会自动重算点列图，右上角会标「已过期」。WebGPU 后端由 <a href="https://github.com/simon300000" target="_blank" rel="noopener">simon300000</a> 贡献（PR #4、#5、#6）。</p>
+    </div>
+  </section>
+
+
+
+  <!-- ============ 对比镜头（二级页）：MTF vs 视场（A/B 两颗）｜ MTF 30 lp/mm vs 放大倍率（≤5 颗） ============ -->
+  <div class="sheet" id="cmpSheet" hidden>
+    <div class="sheetbar">
+      <button class="iconbtn" id="cmpBack" type="button">← 返回</button>
+      <h2>对比镜头</h2>
+      <div class="tabs" role="tablist" aria-label="对比方式">
+        <button class="tab on" type="button" role="tab" data-cmptab="mtf" aria-selected="true">MTF vs 视场</button>
+        <button class="tab" type="button" role="tab" data-cmptab="fc" aria-selected="false">MTF 30 lp/mm vs 放大倍率</button>
+      </div>
+      <span class="grow"></span>
+      <span class="sheetnote" id="cmpNote">两边共用同一套光谱 / 频率 / 算法，只有镜头不同</span>
+    </div>
+    <div class="cmpbody" id="cmpTabMtf">
+
+      <div class="sysbar cmpbar">
+        <label class="fld"><span>光谱</span>
+          <select id="cmpWl" class="w-l">
+            <option value="">各自文件自带</option>
+            <option value="p1">d 单色（587.6）</option>
+            <option value="p3">F d C 等权</option>
+            <option value="p5" selected>可见光 5 线（10/27/29/23/11）</option>
+            <option value="vis">VIS Weighted（C–g，5500 K 黑体）</option>
+            <option value="leica">Leica Weighted（455–644）</option>
+            <option value="jp">日本厂商光谱权重</option>
+          </select></label>
+        <label class="fld"><span>频率 cyc/mm</span><input class="w-m" id="cmpFreqs" type="text" value="10, 30"></label>
+        <label class="fld"><span>MTF 算法</span>
+          <select id="cmpMode" class="w-s"><option value="diff" selected>衍射</option><option value="geo">几何</option></select></label>
+        <label class="fld"><span>曲线</span>
+          <select id="cmpTS" class="w-s">
+            <option value="ts" selected>子午 T + 弧矢 S</option>
+            <option value="t">仅子午 T</option><option value="s">仅弧矢 S</option>
+            <option value="avg">(T+S)/2</option>
+          </select></label>
+        <label class="fld"><span>横轴</span>
+          <select id="cmpX" class="w-s"><option value="h" selected>实像高 mm</option><option value="n">归一化视场</option></select></label>
+        <label class="fld"><span>瞳面网格</span>
+          <select id="cmpGrid" class="w-s"><option value="12">12²</option><option value="16">16²</option>
+            <option value="24" selected>24²</option><option value="32">32²</option></select></label>
+        <label class="fld"><span>MTF 视场点</span>
+          <select id="cmpN" class="w-s"><option value="9">9</option><option value="11" selected>11</option>
+            <option value="15">15</option><option value="21">21</option></select></label>
+        <label class="fld"><span>光圈</span>
+          <select id="cmpAp" class="w-l">
+            <option value="" selected>各自原光圈</option>
+            <option value="slow">大光圈收到和另一只一样</option>
+            <option value="fix">两只都收到指定 F/#</option>
+          </select></label>
+        <label class="fld" id="cmpApFWrap" hidden><span>F/#</span><input class="w-xs" id="cmpApF" type="text" inputmode="decimal" value="4"></label>
+        <div class="fld chk"><label><input id="cmpFocus" type="checkbox"> 各自最佳对焦</label></div>
+        <div class="fld chk"><label><input id="cmpVig" type="checkbox"> 渐晕用文件原值</label></div>
+      </div>
+
+      <div class="cmpgrid">
+      <section class="card">
+        <header><h2><span class="cmptag a">A</span>镜头 A</h2><span class="grow"></span><span class="badge" id="cmpOriginA" hidden></span><button class="hbtn" type="button" data-copy="cmpA" title="把图连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button><span class="badge" id="cmpLayBadgeA">—</span></header>
+        <div class="ldmbar">
+          <div class="ldmrow">
+            <label class="cfgsel"><span>品牌</span><select id="cmpBrandA" aria-label="镜头 A 品牌"></select></label>
+            <select id="cmpExA" aria-label="镜头 A"></select>
+            <label class="cfgsel" id="cmpCfgWrapA" style="display:none"><span>结构</span><select id="cmpCfgA"></select></label>
+          </div>
+        </div>
+        <div class="body">
+          <svg id="cmpLayA" class="plot" role="img" aria-label="镜头 A 光路图"></svg>
+          <div class="legend" id="cmpLayLegendA"></div>
+        </div>
+        <div class="cmpstat" id="cmpStatA"></div>
+      </section>
+      <section class="card">
+        <header><h2><span class="cmptag b">B</span>镜头 B</h2><span class="grow"></span><span class="badge" id="cmpOriginB" hidden></span><button class="hbtn" type="button" data-copy="cmpB" title="把图连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button><span class="badge" id="cmpLayBadgeB">—</span></header>
+        <div class="ldmbar">
+          <div class="ldmrow">
+            <label class="cfgsel"><span>品牌</span><select id="cmpBrandB" aria-label="镜头 B 品牌"></select></label>
+            <select id="cmpExB" aria-label="镜头 B"></select>
+            <label class="cfgsel" id="cmpCfgWrapB" style="display:none"><span>结构</span><select id="cmpCfgB"></select></label>
+          </div>
+        </div>
+        <div class="body">
+          <svg id="cmpLayB" class="plot" role="img" aria-label="镜头 B 光路图"></svg>
+          <div class="legend" id="cmpLayLegendB"></div>
+        </div>
+        <div class="cmpstat" id="cmpStatB"></div>
+      </section>
+      </div>
+
+      <section class="card">
+        <header><h2>MTF vs 视场 · 叠加</h2><span class="grow"></span><button class="hbtn" type="button" data-copy="cmpMtf" title="把图连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button><span class="badge" id="cmpBadge">—</span><button class="helpbtn" type="button" data-help="cmpHelp" aria-controls="cmpHelp" aria-expanded="false" aria-label="使用说明">?</button></header>
+        <div class="body">
+          <svg id="cmpMtf" class="plot" role="img" aria-label="两颗镜头的 MTF vs 视场对比"></svg>
+          <div class="legend" id="cmpLegend"></div>
+        </div>
+        <div class="helpwrap" id="cmpHelp" hidden>
+          <p class="note"><b>A 用冷色、B 用暖色</b>，同一颗镜头里颜色深浅区分频率；<b>实线 = 子午 T，虚线 = 弧矢 S</b>（与主页面同一约定）。
+          两边共用光谱、频率、算法、瞳面网格和视场点数，<b>视场定义 / 渐晕各自按文件走</b>——这是镜头本身的规格，强行统一反而不是那颗镜头了。
+          <b>光圈</b>默认也各按文件（通常就是全开）。两颗光圈不同时，选「大光圈收到和另一只一样」会把 F/# 小的那只收到另一只的工作 F/#；
+          选「两只都收到指定 F/#」则两只各自收到填的值（已经比它暗的保持全开，镜头开不到比设计更大的光圈）。
+          收光圈就是把光阑缩小，<b>渐晕随之重算</b>：别的镜片挡掉的那部分光线不变，只是再和更小的光阑取交集，
+          所以新的渐晕系数 = 原渐晕区域按新旧光阑半径之比换算后裁到新光阑以内。这和收完光圈重跑一次「一键渐晕」的结果一致
+          （镜头库里有通光数据的镜头，全部结构 × 5 档收缩比实测，差别在 0.006 以内；收得很小时换算反而更可靠——重跑会漏掉只剩一条细缝的边缘视场），
+          而且对文件自带的系数、按可制造性反解的系数同样成立，不依赖镜片通光写没写全。
+          收光圈后两边的衍射极限虚线会重合，剩下的差别就只是像差本身。
+          光谱默认统一到<b>可见光 5 线（10/27/29/23/11，主波长 546.1 nm）</b>：两颗镜头文件自带的谱段常常不一样，不统一就不是同一把尺子；选「各自文件自带」才各按各的。
+          横轴选「实像高」时两颗按各自的毫米数画，画幅不同的镜头这么比才有意义；选「归一化视场」则各自压到 0~1，比的是相对边缘表现。
+          <b>各自最佳对焦</b>勾上后，每颗镜头各自解一次轴上最小 RMS 离焦再算 MTF——文件后焦有零头时（比如取整过的空气间隔）用它比才公平。
+          渐晕默认用镜头库里预先按通光重算过的那份（和主页面一致）；<b>渐晕用文件原值</b>勾上后退回文件自带的系数，可以直接看出文件的渐晕表偏了多少。</p>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- 对焦全程：曲线是本机预先算好的（focus/<id>.json），这里只画图，不现算 -->
+    <div class="cmpbody" id="cmpTabFc" hidden>
+      <div class="sysbar cmpbar fcbar">
+        <label class="fld"><span>品牌</span><select id="fcBrand" class="w-l" aria-label="品牌"></select></label>
+        <label class="fld"><span>镜头</span><select id="fcLens" class="w-xl" aria-label="镜头"></select></label>
+        <div class="fld"><span>&nbsp;</span><button class="btn" id="fcAdd" type="button">＋ 添加</button></div>
+        <span class="fcnote" id="fcAvail"></span>
+      </div>
+      <div class="fcchips" id="fcChips" aria-label="已选镜头"></div>
+      <section class="card">
+        <header><h2>MTF 30 <span class="nocase">lp/mm</span> 全画幅平均 vs 放大倍率</h2><span class="grow"></span><button class="hbtn" id="fcCsv" type="button" title="把选中镜头的全部状态导出成 CSV（放大倍率、物距、工作 F、对焦群位移、画幅平均、逐视场 T/S）">导出 CSV</button><button class="hbtn" type="button" data-copy="fcPlot" title="把图连同图例渲染成 PNG 复制到剪贴板；剪贴板不可用时改为下载">复制图片</button><span class="badge" id="fcBadge">—</span><button class="helpbtn" type="button" data-help="fcHelp" aria-controls="fcHelp" aria-expanded="false" aria-label="使用说明">?</button></header>
+        <div class="body fcbody">
+          <svg id="fcPlot" class="plot" role="img" aria-label="对焦全程：MTF 30 lp/mm 全画幅平均随放大倍率的变化"></svg>
+          <div class="fctip" id="fcTip" hidden></div>
+          <div class="legend" id="fcLegend"></div>
+        </div>
+        <div class="fcdetail" id="fcDetail"></div>
+        <div class="helpwrap" id="fcHelp" hidden>
+          <p class="note"><b>一个数代表一个对焦状态</b>：画幅上每个像素等权平均的 (子午 + 弧矢)/2（全画幅 36×24，其他画幅按镜头自己的像高取 3:2；移轴镜头按相机画幅、不移轴），频率 30 lp/mm，多色衍射 MTF，
+          光谱统一可见光 5 线（10/27/29/23/11，主波长 546.1 nm）。从无限远一直算到最近对焦；横轴是近轴放大倍率（对数轴），∞ 单独画在最左边，用虚线接到第一个有限距离的点。</p>
+          <p class="note"><b>怎么算的</b>：每个倍率都按对焦群的凸轮把镜组放到位，再把主对焦群挪到轴上 MTF 30 lp/mm 最高的位置（文件自带的近摄组态焦点常常不在峰上，所以每一点都重新对焦；大光圈球差重的镜头轴上可能有几个差不多高的峰，不低于最高峰 85% 的都算，取全画幅平均最高的那个）；
+          光阑按实物的口径固定，所以近摄时工作 F 值会变大（浮动对焦的镜头也可能变小）；但文件 / 专利自己给的近摄工作 F 比这样算出来的大 10% 以上的镜头（多是微距，专利按缩小了的有效光圈评价近摄，库里的光阑位置又对不上），改用文件各组态的工作 F、中间按倍率插值，图例里标「近摄光圈按文件」；渐晕每个状态按镜片通光重算。曲线是本机预先算好的，网页只负责画：用 CODE V 算，CODE V 目录写不出来的玻璃（偏移过的牌号、只给了 nd/νd 的、CODE V 没收录的）写成私有玻璃；个别 CODE V 追不通光线的镜头用本站内核算——同一颗镜头本站内核一般比 CODE V 低 0.01~0.03，主要差在边缘视场（光瞳取样方式不同），曲线形状和排名一致。每颗用哪个算的，鼠标移到点上能看到。</p>
+          <p class="note"><b>要留意的地方</b>：单群对焦的镜头每一点都是精确解；多群浮动对焦的镜头，中间状态的副群位置是按文件各组态插出来的，只有文件组态本身是厂商 / 专利数据，
+          节点只有 2~3 个的镜头中间段没有独立验证——相邻两个文件组态倍率差 1.8 倍以上、中间又比两端都低（或都高）一截的区间画成长虚线——这种起伏只靠插值撑着，仅供参考（导出的 CSV 里 cam_interpolated = 1）。文件最后一个组态没到官方最近对焦距离的（目前只有 Leica APO-Summicron-M 35mm F2 ASPH：文件到 0.7 m、官方 0.3 m），往外照常求焦、浮动镜组按最后两个文件组态的趋势线性延长算到官方距离，这一段画成短虚线、图例写明，仅供参考（CSV 里 extrapolated = 1）。没有无限远组态的显微微距（只能接皮腔用）只画文件给的倍率范围。专利里写死的通光在近摄时可能挡光，曲线会如实反映。最多同时比 5 颗。
+          鼠标移到点上看物距、工作 F 和平均值；点一下在下面列出这一状态的逐视场 T / S。</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ 工具箱（二级页）：作者的其它小工具，都是 GitHub Pages 上的静态页（11-30，作者要求） ============
+       加一个工具：复制一个 <li>，改标签、名字、链接、介绍；「源码」指向仓库。卡片整张可点，点开是新标签页 -->
+  <div class="sheet" id="toolSheet" hidden>
+    <div class="sheetbar">
+      <button class="iconbtn" id="toolBack" type="button">← 返回</button>
+      <h2>工具箱</h2><span class="grow"></span>
+      <span class="sheetnote">作者的其它小工具 · 都是静态网页，在本机浏览器运行</span>
+    </div>
+    <div class="sheetbody tools">
+<section class="tb-tools">
+  <ul class="tb-list">
+    <li>
+      <span class="tb-tag">Zemax ⇄ CODE V</span>
+      <a class="tb-name" href="https://anvcor.github.io/cv2zmx/" target="_blank" rel="noopener">CV2ZMX 镜头转换</a>
+      <span class="tb-desc">.zmx 和 .seq 互相转换：把镜头文件拖进来，自动下载另一种格式，转换在浏览器本地完成。</span>
+      <a class="tb-src" href="https://github.com/anvcor/cv2zmx" target="_blank" rel="noopener">源码</a>
+    </li>
+    <li>
+      <span class="tb-tag">CODE V</span>
+      <a class="tb-name" href="https://anvcor.github.io/codev-macro-kit/" target="_blank" rel="noopener">CODE V 优化宏项目生成器</a>
+      <span class="tb-desc">一键生成规范的镜头设计项目文件夹：优化宏、公差宏、函数库和 project.json。</span>
+      <a class="tb-src" href="https://github.com/anvcor/codev-macro-kit" target="_blank" rel="noopener">源码</a>
+    </li>
+    <li>
+      <span class="tb-tag">SYNOPSYS</span>
+      <a class="tb-name" href="https://anvcor.github.io/dsearch-builder/" target="_blank" rel="noopener">DSEARCH 宏生成器</a>
+      <span class="tb-desc">填镜头规格、搜索目标、渐晕和非球面布局，实时生成 SYNOPSYS DSEARCH 与精修宏（.MAC），也能导入现有宏回填。</span>
+      <a class="tb-src" href="https://github.com/anvcor/dsearch-builder" target="_blank" rel="noopener">源码</a>
+    </li>
+    <li>
+      <span class="tb-tag">玻璃 · CODE V</span>
+      <a class="tb-name" href="https://anvcor.github.io/GlassMapTool/" target="_blank" rel="noopener">Optical Glass Map Tool</a>
+      <span class="tb-desc">在 nd–νd 玻璃图上选角点玻璃，生成 CODE V 的 GLA 玻璃边界命令。</span>
+      <a class="tb-src" href="https://github.com/anvcor/GlassMapTool" target="_blank" rel="noopener">源码</a>
+    </li>
+  </ul>
+</section>
+<section class="tb-foot">
+  更多（Claude 技能、MCP、脚本）在 <a href="https://github.com/anvcor" target="_blank" rel="noopener">GitHub · anvcor</a>
+</section>
+<!-- 打赏：支付宝收款码按网站风格重画（11-30）。src/img/alipay-qr.png：从作者给的支付宝原图逐格采出 41×41 码元
+     （版本 6、纠错 H、掩模 6，和支付宝生成的同一个码），换成本站墨色码元 + 强调色定位角 + 中间作者头像，白底 5 格静区；
+     OpenCV 解码是同一个 qr.alipay.com 链接，缩放 / 模糊 / 旋转 / 透视 / JPEG 压测 39/45，原图 40/45。收款人名字不出现。
+     卡片外框跟主题走，码本身永远是白底深色（反色码有的扫码器不认）；用 <img> 不用内联 SVG：手机上要能长按保存、从相册识别。
+     图片 loading="lazy"：工具箱不打开就不下载 -->
+<section class="tb-tip">
+  <h3>投喂</h3>
+  <div class="tb-tipbox">
+    <!-- 两张同一套卡片（标签 + 图 + 两行说明），并排、拉成一样高（作者要求，11-30）。
+         塔菲「哭着捧碗讨饭」：B 站「【永雏塔菲】回顾表情包万恶之源之讨口子小菲」热评里的表情，320×320，55 帧，2.3 s 循环，1.38 MB；
+         单文件版也内嵌（作者本地打开单文件版要看到，base64 后单文件版 +1.9 MB） -->
+    <figure class="tb-card tb-gif">
+      <div class="tb-cardhead"><span class="tb-tag">永雏塔菲</span><b>行行好</b></div>
+      <!-- 系统开了「减弱动态效果」时换静帧（同全站 prefers-reduced-motion 的约定），静帧是 gif 第 3 帧 -->
+      
+      <figcaption>讨口子小菲<br>表情来自 B 站评论区</figcaption>
+    </figure>
+    <figure class="tb-card tb-qr">
+      <div class="tb-cardhead"><span class="tb-tag">支付宝</span><b>扫码投喂</b></div>
+      
+      <figcaption>打开支付宝「扫一扫」<br>手机长按保存，从相册识别</figcaption>
+    </figure>
+  </div>
+</section>
+    </div>
+  </div>
+
+  <!-- ============ 关于（二级页） ============ -->
+  <div class="sheet" id="aboutSheet" hidden>
+    <div class="sheetbar">
+      <button class="iconbtn" id="aboutBack" type="button">← 返回</button>
+      <h2>关于</h2><span class="grow"></span>
+      <span class="sheetnote">全部计算在本机浏览器完成，没有后端</span>
+    </div>
+    <div class="sheetbody about">
+<section class="ab-hero">
+  <div class="ab-total"><span class="ab-num" id="abTotal">—</span><span class="ab-unit">颗镜头</span></div>
+  <div class="ab-split">
+    <span><i class="ab-dot pat"></i>专利 <b id="abPat">—</b></span>
+    <span><i class="ab-dot rev"></i>逆向 <b id="abRev">—</b></span>
+    <span>品牌 <b id="abBrands">—</b></span>
+  </div>
+  <div class="ab-brands" id="abBrandList"></div>
+</section>
+
+<section class="ab-links"><h3>友情链接</h3>
+  <ul class="ab-linklist">
+    <!-- <li><a href="https://…" target="_blank" rel="noopener">名称</a><span>一句话介绍</span></li> -->
+    <li><a href="https://www.zhihu.com/people/bruce-dewey" target="_blank" rel="noopener">DEWEY</a><span>知乎</span></li>
+    <li><a href="https://www.zhihu.com/people/lu-guo-ning-jie" target="_blank" rel="noopener">路过凝结</a><span>知乎</span></li>
+  </ul>
+</section>
+
+<section class="ab-foot">
+  © 2026 anvcor · 以 <a href="https://github.com/anvcor/lens-bench/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> 发布 ·
+  <a href="https://github.com/anvcor/lens-bench" target="_blank" rel="noopener">GitHub</a>
+  <span>玻璃数据版权归各厂商；字体 SIL OFL 1.1</span>
+</section>
+    </div>
+  </div>
+
+  <!-- ============ 实拍模拟（二级页）：基于当前镜头真实光线追迹的端到端实拍仿真工作台 ============ -->
+  <div class="sheet shot-sheet" id="shotSheet" hidden>
+    <div class="sheetbar shotbar">
+      <button class="iconbtn" id="shotBack" type="button">← 返回</button>
+      <h2>实拍模拟</h2>
+      <div class="shotbar-ctls">
+        <label class="cfgsel" title="渲染计算后端：优先使用 WebGPU，不支持或初始化失败时自动切换到 JS 多核 CPU">
+          <span>后端</span>
+          <select id="shotBackend" aria-label="渲染后端">
+            <option value="gpu" selected>WebGPU（默认）</option>
+            <option value="cpu">JS 多核 CPU</option>
+          </select>
+        </label>
+        <label class="cfgsel" title="实拍输出分辨率（3:2 画幅，最高 4K）">
+          <span>分辨率</span>
+          <select id="shotRes" aria-label="输出分辨率">
+            <option value="1080x720">720p (1080×720)</option>
+            <option value="1620x1080" selected>1080p (1620×1080)</option>
+            <option value="2560x1706">2K (2560×1706)</option>
+            <option value="3840x2560">4K (3840×2560)</option>
+          </select>
+        </label>
+        <label class="cfgsel" title="渐进光线追迹总采样次数（SPP）">
+          <span>目标采样</span>
+          <select id="shotSpp" aria-label="目标采样次数">
+            <option value="4">4×（极速）</option>
+            <option value="16" selected>16×（标准）</option>
+            <option value="32">32×（精细）</option>
+            <option value="64">64×（高净）</option>
+            <option value="128">128×（超净）</option>
+            <option value="256">256×（极净）</option>
+            <option value="512">512×（极致）</option>
+          </select>
+        </label>
+        <button class="btn primary" id="shotRunBtn" type="button">重新拍摄</button>
+        <button class="btn" id="shotStopBtn" type="button" disabled>停止</button>
+      </div>
+      <span class="grow"></span>
+      <span class="badge live" id="shotPerfBadge">待机</span>
+    </div>
+
+    <div class="shot-notice" id="shotNotice" hidden></div>
+
+    <div class="shotwork">
+      <!-- ---- 左栏：控制面板 ---- -->
+      <aside class="shotctrl" aria-label="实拍模拟参数控制">
+
+        <!-- 1. 镜头与光圈 -->
+        <section class="card shot-card">
+          <header>
+            <h2>镜头与光圈</h2>
+            <span class="grow"></span>
+            <span class="badge" id="shotLensOrigin" hidden></span>
+            <button class="hbtn" id="shotSyncMainBtn" type="button" title="同步主界面当前正在查看或编辑的镜头（含 LDM 表格实时修改）">同步主界面镜头</button>
+          </header>
+          <div class="shot-card-body">
+            <div class="shot-lens-cur">
+              <span class="shot-lens-name" id="shotLensName">—</span>
+              <span class="badge" id="shotLensTag">—</span>
+            </div>
+            <div class="shot-stack">
+              <label class="cfgsel shot-full"><span>品牌</span><select id="shotBrand" aria-label="实拍镜头品牌"></select></label>
+              <select id="shotLensSel" class="shot-full-sel" aria-label="选择镜头库镜头"></select>
+              <label class="cfgsel shot-full" id="shotCfgWrap" style="display:none"><span>结构</span><select id="shotCfgSel" aria-label="镜头多重结构"></select></label>
+            </div>
+            <div class="shot-sep"></div>
+            <div class="shot-slider-blk">
+              <div class="shot-slider-hd">
+                <label for="shotFnoSlider">工作 F/#</label>
+                <span class="shot-hint mono" id="shotFnoOpenHint">全开 F/—</span>
+              </div>
+              <div class="shot-slider-row">
+                <input type="range" id="shotFnoSlider" min="1.2" max="22" step="0.05" value="2.0" aria-label="工作光圈 F/#">
+                <input type="number" id="shotFnoInput" class="mono shot-num" min="0.5" max="22" step="0.1" value="2.0" aria-label="工作光圈数值">
+              </div>
+            </div>
+            <div class="shot-grid2">
+              <label class="fld"><span>光圈叶片</span>
+                <select id="shotBlades" aria-label="光圈叶片数">
+                  <option value="0" selected>圆形</option>
+                  <option value="5">5 片</option>
+                  <option value="7">7 片</option>
+                  <option value="9">9 片</option>
+                  <option value="11">11 片</option>
+                </select>
+              </label>
+              <label class="fld"><span>叶片旋转角 °</span>
+                <input type="number" id="shotBladeRot" min="0" max="180" step="5" value="0" aria-label="光圈叶片旋转角度">
+              </label>
+            </div>
+            <div class="shot-chk-row">
+              <label class="shot-chk"><input type="checkbox" id="shotPol"> <span>偏振菲涅耳反射</span></label>
+              <span class="shot-subhint">开：更真实镀膜反射损耗，约慢 30%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. 场景与对焦 -->
+        <section class="card shot-card">
+          <header>
+            <h2>场景与对焦</h2>
+            <span class="grow"></span>
+            <span class="badge" id="shotSceneBadge">内置标板</span>
+          </header>
+          <div class="shot-card-body">
+            <div class="shot-scene-row">
+              <select id="shotScene" aria-label="选择拍摄场景"></select>
+              <button class="btn" id="shotImportLssBtn" type="button" title="从本地磁盘导入 .lss 3D 多层场景包">+ 导入 .lss</button>
+              <input type="file" id="shotImportLssFile" accept=".lss,.LSS" style="display:none">
+            </div>
+            <div class="shot-drop" id="shotDropZone" tabindex="0" role="button" aria-label="拖放本地 .lss 场景包到此处">拖放本地 .lss 场景包到此处加载</div>
+            <div class="shot-dlbar" id="shotSceneDl" hidden>
+              <div class="shot-dlfill" id="shotSceneDlFill"></div>
+              <span class="shot-dltxt mono" id="shotSceneDlTxt">正在载入场景包…</span>
+            </div>
+            <div class="shot-chk-row">
+              <label class="shot-chk"><input type="checkbox" id="shotAutoFov" checked> <span>自动适配镜头视场</span></label>
+              <span class="shot-subhint">取消勾选则按场景原生视角真实裁切</span>
+            </div>
+            <div class="shot-bokeh-blk" id="shotBokehWrap" hidden>
+              <div class="shot-chk-row">
+                <label class="shot-chk"><input type="checkbox" id="shotBokehGrid" checked> <span>背景 9×9 散景光斑阵列（长焦自动补能）</span></label>
+              </div>
+              <div class="shot-slider-blk">
+                <div class="shot-slider-hd"><label for="shotBokehGain">光斑亮度</label><span class="shot-hint mono" id="shotBokehGainVal">1.0×</span></div>
+                <div class="shot-slider-row"><input type="range" id="shotBokehGain" min="0.2" max="5.0" step="0.1" value="1.0"></div>
+              </div>
+            </div>
+            <div class="shot-sep"></div>
+            <div class="shot-presets-wrap">
+              <span class="shot-sec-lbl">快捷焦点预设</span>
+              <div class="shot-presets" id="shotFocusPresets"></div>
+            </div>
+            <div class="shot-slider-blk">
+              <div class="shot-slider-hd">
+                <label for="shotFocusSlider">对焦距离</label>
+                <span class="shot-hint mono" id="shotFocusDisp">∞</span>
+              </div>
+              <div class="shot-slider-row">
+                <input type="range" id="shotFocusSlider" min="0" max="1000" step="1" value="0" aria-label="对焦距离（按 1/D 映射）">
+                <input type="text" id="shotFocusMm" class="mono shot-num" value="inf" placeholder="inf" title="对焦物距（mm），输入 inf 为无限远" aria-label="对焦物距毫米">
+              </div>
+              <div class="shot-nudge" id="shotFocusNudge" title="物距精细微调 (mm)">
+                <button type="button" data-df="-50">−50</button>
+                <button type="button" data-df="-10">−10</button>
+                <button type="button" data-df="-2">−2</button>
+                <button type="button" data-df="-1">−1</button>
+                <button type="button" data-df="1">+1</button>
+                <button type="button" data-df="2">+2</button>
+                <button type="button" data-df="10">+10</button>
+                <button type="button" data-df="50">+50</button>
+              </div>
+            </div>
+            <div class="shot-slider-blk">
+              <div class="shot-slider-hd">
+                <label for="shotDefocSlider">像面离焦微调 <i>mm</i></label>
+                <div class="shot-slider-hd-r">
+                  <span class="shot-hint mono" id="shotDefocVal">0.000</span>
+                  <button class="hbtn" id="shotDefocZero" type="button" title="将像面离焦微调归零">清零</button>
+                </div>
+              </div>
+              <div class="shot-slider-row">
+                <input type="range" id="shotDefocSlider" min="-0.5" max="0.5" step="0.005" value="0" aria-label="像面离焦微调">
+              </div>
+              <div class="shot-nudge bfd" id="shotDefocNudge" title="像面微米级离焦微调 (mm)">
+                <button type="button" data-db="-0.1">−.1</button>
+                <button type="button" data-db="-0.02">−.02</button>
+                <button type="button" data-db="-0.005">−.005</button>
+                <button type="button" data-db="0">归零</button>
+                <button type="button" data-db="0.005">+.005</button>
+                <button type="button" data-db="0.02">+.02</button>
+                <button type="button" data-db="0.1">+.1</button>
+              </div>
+            </div>
+            <div class="shot-chk-row shot-tip-row">
+              <label class="shot-chk"><input type="checkbox" id="shotClickFocus" checked> <span>点击右侧取景画面任意位置即可自动测深对焦</span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 实时调色 ISP -->
+        <section class="card shot-card">
+          <header>
+            <h2>实时调色 ISP</h2>
+            <span class="grow"></span>
+            <span class="badge">零重追迹</span>
+            <button class="hbtn" id="shotIspReset" type="button" title="重置所有 ISP 调色滑块">重置调色</button>
+          </header>
+          <div class="shot-card-body">
+            <div class="shot-slider-blk">
+              <div class="shot-slider-hd"><label for="shotEv">曝光补偿 EV</label><span class="shot-hint mono" id="shotEvVal">+0.15</span></div>
+              <div class="shot-slider-row"><input type="range" id="shotEv" min="-2.5" max="2.5" step="0.05" value="0.15"></div>
+            </div>
+            <div class="shot-slider-blk">
+              <div class="shot-slider-hd"><label for="shotShoulder">高光滚落 Shoulder</label><span class="shot-hint mono" id="shotShoulderVal">0.45</span></div>
+              <div class="shot-slider-row"><input type="range" id="shotShoulder" min="0" max="1.2" step="0.02" value="0.45"></div>
+            </div>
+            <div class="shot-slider-blk">
+              <div class="shot-slider-hd"><label for="shotDenoise">边缘保持去噪 Denoise</label><span class="shot-hint mono" id="shotDenoiseVal">0.00</span></div>
+              <div class="shot-slider-row"><input type="range" id="shotDenoise" min="0" max="1" step="0.05" value="0"></div>
+            </div>
+            <div class="shot-slider-blk">
+              <div class="shot-slider-hd"><label for="shotSharpen">微反差锐化 Sharpen</label><span class="shot-hint mono" id="shotSharpenVal">0.00</span></div>
+              <div class="shot-slider-row"><input type="range" id="shotSharpen" min="0" max="1" step="0.05" value="0"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. 光学读数与迷你光路（可折叠） -->
+        <section class="card shot-card" id="shotOptCard">
+          <header class="shot-fold-hd" id="shotOptHead">
+            <h2>光学读数与迷你光路</h2>
+            <span class="grow"></span>
+            <span class="badge" id="shotOptSummary">—</span>
+            <button class="hbtn" id="shotOptToggle" type="button" aria-controls="shotOptBody" aria-expanded="true">收起 ▴</button>
+          </header>
+          <div class="shot-card-body" id="shotOptBody">
+            <div class="shot-readouts" id="shotReadouts"></div>
+            <div class="shot-minilay-wrap">
+              <svg class="shot-minilay" id="shotMiniLay" role="img" aria-label="当前对焦状态下的 2D 迷你镜片光路图"></svg>
+            </div>
+          </div>
+        </section>
+
+      </aside>
+
+      <!-- ---- 右栏：实拍取景画布 ---- -->
+      <main class="shotview">
+        <section class="card shot-canvas-card">
+          <header class="shot-vhdr">
+            <h2>取景画布</h2>
+            <span class="grow"></span>
+            <span class="hdrbtns shot-vbtns">
+              <button class="hbtn" id="shotZoomFit" type="button" title="适应取景窗口">适应</button>
+              <button class="hbtn" id="shotZoom100" type="button" title="1:1 像素显示">100%</button>
+              <button class="hbtn" id="shotZoom200" type="button" title="200% 放大查看像差细节">200%</button>
+              <button class="hbtn" id="shotZoomOut" type="button" title="缩小（滚轮也可）">−</button>
+              <span class="hzoom" id="shotZoomLbl" title="当前视图缩放">适应</span>
+              <button class="hbtn" id="shotZoomIn" type="button" title="放大（滚轮也可）">+</button>
+            </span>
+            <span class="hdrbtns shot-vbtns">
+              <button class="hbtn ok" id="shotPickFocusBtn" type="button" title="开启后点击画面任意处测深自动对焦；关闭时仅拖拽平移">点选对焦</button>
+              <button class="hbtn" id="shotLoupeBtn" type="button" title="开启/关闭悬浮高清峰值对焦放大镜（快捷键 L）">放大镜: 关</button>
+            </span>
+            <span class="hdrbtns shot-vbtns">
+              <button class="hbtn" id="shotCopyBtn" type="button" title="将当前实拍成品图复制到剪贴板">复制图片</button>
+              <button class="hbtn" id="shotDownloadBtn" type="button" title="下载无损 PNG 实拍成品图（右键图片可直接新标签打开）">下载 PNG</button>
+            </span>
+          </header>
+
+          <!-- 渐进渲染细进度条 -->
+          <div class="shot-prog" id="shotProgWrap">
+            <div class="shot-prog-track"><div class="shot-prog-bar" id="shotProgBar"></div></div>
+            <div class="shot-prog-meta mono" id="shotProgTxt">准备就绪 · 点击「重新拍摄」或选择焦点开始追迹</div>
+          </div>
+
+          <!-- 深色暗房取景画布 -->
+          <div class="shot-stage" id="shotStage">
+            <div class="shot-stage-inner" id="shotStageInner">
+              <canvas id="shotCanvas" width="1620" height="1080"></canvas>
+              <img id="shotImg" class="shot-img" alt="实拍成像（右键可在新标签页中打开图片）" draggable="false" hidden>
+              <div class="shot-fbox" id="shotFocusBox" hidden>
+                <span class="shot-fbox-lbl mono" id="shotFocusBoxLbl"></span>
+              </div>
+            </div>
+            <div class="shot-stage-msg" id="shotStageMsg" hidden></div>
+            <div class="shot-loupe" id="shotLoupe" hidden>
+              <canvas id="shotLoupeCanvas" width="336" height="336"></canvas>
+              <canvas class="shot-loupe-peak-cv" id="shotLoupePeakCanvas" width="336" height="336"></canvas>
+              <div class="shot-loupe-meter" id="shotLoupeMeterBox" aria-hidden="true">
+                <i class="c-tl"></i><i class="c-tr"></i><i class="c-bl"></i><i class="c-br"></i>
+              </div>
+              <div class="shot-loupe-xh" aria-hidden="true"></div>
+              <div class="shot-loupe-bar">
+                <span class="shot-loupe-status" id="shotLoupeStatus">5× · 悬停</span>
+                <span class="shot-loupe-btns" id="shotLoupeZoomBtns">
+                  <button type="button" data-z="3">3×</button>
+                  <button type="button" data-z="5" class="on">5×</button>
+                  <button type="button" data-z="8">8×</button>
+                  <button type="button" id="shotLoupePeakBtn" title="开关相机红线峰值对焦轮廓">峰值线</button>
+                  <button type="button" id="shotLoupePinBtn" title="锁定/解锁放大镜位置（点画面自动锁定）">📌</button>
+                </span>
+              </div>
+              <div class="shot-loupe-hud" id="shotLoupeHud">
+                <div class="shot-lp-row">
+                  <span class="shot-lp-grp">
+                    <span class="shot-lp-lbl">合焦锐度</span>
+                    <span class="shot-lp-val" id="shotLpScore">—</span>
+                    <span class="shot-lp-tag" id="shotLpState">测焦中</span>
+                  </span>
+                  <span class="shot-lp-grp">
+                    <span class="shot-lp-max" id="shotLpMax">峰值 —</span>
+                    <button type="button" class="shot-lp-jump" id="shotLpJumpBtn" title="一键跳回本次测得的最高锐度合焦点">↩回峰</button>
+                  </span>
+                </div>
+                <div class="shot-lp-track">
+                  <div class="shot-lp-fill" id="shotLpFill"></div>
+                  <div class="shot-lp-tick" id="shotLpTick"></div>
+                </div>
+                <div class="shot-loupe-foot" id="shotLoupeFoot">悬停跟随 · 点击画面锁定对焦 · ←/→物距 · [/]离焦 · L开关</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ 状态栏 ============ -->
+  <div class="statuswrap">
+    <div class="status">
+      <span class="it" data-fit="1"><b>DIM</b><i>毫米</i></span>
+      <span class="it key mkeep mwide" id="stCfgWrap" style="display:none"><b><span class="dl">结构</span><span class="ml">ZOOM</span></b><i id="stCfg">—</i></span>
+      <span class="it key mkeep"><b><span class="dl">使用的 f/</span><span class="ml">WFNO</span></b><i id="stFno">—</i></span>
+      <span class="it key mkeep"><b>EFL</b><i id="stEfl">—</i></span>
+      <span class="it" data-fit="6"><b>BFL</b><i id="stBfl">—</i></span>
+      <span class="it" data-fit="4"><b>入瞳 Φ</b><i id="stEpd">—</i></span>
+      <span class="it mkeep" title="放大倍率，物在无限远时为 0"><b>RED</b><i id="stRed">—</i></span>
+      <span class="it key mkeep" title="第 1 面到最末面顶点的距离"><b>OAL</b><i id="stOal">—</i></span>
+      <span class="it" data-fit="5"><b>最大像高</b><i id="stImg">—</i></span>
+      <span class="it" data-fit="7"><b>轴上 RMS</b><i id="stRms">—</i></span>
+      <span class="grow"></span>
+      <span class="it perf" id="stPerf" data-fit="3">—</span>
+      <span class="it visits" data-fit="2" title="本站累计访问量 / 独立访客，由 vercount 统计"><b>访问</b><i id="vercount_value_site_pv">—</i><b style="margin-left:10px">访客</b><i id="vercount_value_site_uv">—</i></span>
+    </div>
+  </div>
+</div>
+
+<script src="data/index.js"></script>
+<script id="src-glassdb" src="js/glassdb.js"></script>
+<script src="js/lensio.js"></script>
+<script id="src-optics" src="imaging-d7e1ad8/js/optics.js"></script>
+<script src="js/lensexport.js"></script>
+<script id="src-spot-gpu-display" src="js/spot-gpu-display.js"></script>
+<script id="src-spot-display-shader" src="js/spot-display-shader.js"></script>
+<script id="src-spot-cache" src="js/spot-cache.js"></script>
+<script id="src-spot-gpu-tasks" src="js/spot-gpu-tasks.js"></script>
+<script id="src-spot-gpu-post" src="js/spot-gpu-post.js"></script>
+<script id="src-spot-gpu-prepare" src="js/spot-gpu-prepare.js"></script>
+<script id="src-spot-webgpu" src="js/spot-webgpu.js"></script>
+<script id="src-spot-webgpu-shader" src="js/spot-webgpu-shader.js"></script>
+<script id="src-shot-optics" src="js/shot-optics.js"></script>
+<script id="src-shot-scenes" src="js/shot-scenes.js"></script>
+<script id="src-shot-isp" src="js/shot-isp.js"></script>
+<script id="src-shot-webgpu-shader" src="js/shot-webgpu-shader.js"></script>
+<script id="src-shot-webgpu" src="imaging-d7e1ad8/js/shot-webgpu.js"></script>
+<script id="src-shot-cpu-worker" src="imaging-d7e1ad8/js/shot-cpu-worker.js"></script>
+<script id="src-shot-cpu" src="js/shot-cpu.js"></script>
+<script id="src-shot-ui" src="imaging-d7e1ad8/js/shot-ui.js"></script>
+<script src="imaging-d7e1ad8/js/app.js"></script>
+
+</body></html>
