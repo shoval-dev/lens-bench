@@ -16,7 +16,21 @@ function load(get) {
 }
 const versions = [load(original),load(read)];
 const shot = require('../js/shot-optics.js');
-let rows = 0, rays = 0, hits = 0, slices = 0, checks = 0;
+let rows = 0, rays = 0, hits = 0, slices = 0, checks = 0, accepted = 0, oblique = 0;
+function checkRay(lens, x, y, dx, dy, iwl, usePol) {
+  const dz = Math.sqrt(1 - dx*dx - dy*dy);
+  const args = [lens,x,y,0,dx,dy,dz,iwl,usePol];
+  const [r,t] = versions.map(({worker})=>worker.traceOneRay(...args));
+  assert.equal(t.status,r.status);
+  assert.equal(t.ok,r.ok);
+  checks++;
+  if (!r.ok) return false; // the worker reuses output slots after a miss
+  assert([t.x,t.y,t.z,t.dx,t.dy,t.dz,t.power].every(Number.isFinite));
+  assert.deepEqual(t,r); // before Float32 storage
+  accepted++;
+  if (dx || dy) oblique++;
+  return true;
+}
 for (const [i,id] of ids.slice(0, quick ? 1 : ids.length).entries()) {
   const a = JSON.parse(read(`data/lenses/${id}.json`));
   const opts = {lambdas:a.wl.map(([nm,w])=>({nm,w})), primary:a.pri, stopIdx:a.stop-1,
@@ -28,9 +42,22 @@ for (const [i,id] of ids.slice(0, quick ? 1 : ids.length).entries()) {
     const [ref,out] = versions.map(({optics:o},j)=>o.mtfVsField(systems[j],{...opts,nGrid,mtfMode}));
     assert.deepEqual(out,ref,`${id} ${mtfMode} ${nGrid}`);
     assert(out.rays>0 && out.rows.some(r=>r.thru>0));
+    for (const row of out.rows) {
+      assert.equal(row.S.length,opts.freqs.length);
+      assert.equal(row.T.length,opts.freqs.length);
+      assert([row.thru,row.imgH,row.rms,...row.S,...row.T].every(Number.isFinite),id);
+    }
     rows += out.rows.length;
   }
   const lens = shot.packLens(versions[0].optics,systems[0],opts,{focusMm:2000,nBlades:i%2 ? 7 : 0});
+  if (i===0) {
+    // Rebind the same lens with an obstruction on an otherwise fast sphere.
+    const k = lens.isRefr.findIndex((v,s)=>v && !lens.surfType[s] && lens.curv[s] && s!==lens.istop && !lens.doeCount[s]);
+    assert(k>=0);
+    const blocked = {...lens,minSd2:lens.minSd2.slice()};
+    blocked.minSd2[k] = 1;
+    for (const pack of [lens,blocked,lens]) assert.equal(checkRay(pack,0,0,0,0,0,false),pack===lens);
+  }
   const n = quick ? 32 : 1024;
   const scene = {ptRgb:new Float32Array(n*3).fill(0.7), ptXyz:new Float32Array(n*3), ptJitter:new Float32Array(n).fill(0.2)};
   for (let j=0;j<n;j++) scene.ptXyz.set([(j*17%207-103)*300/lens.efl,(j*13%157-78)*300/lens.efl,-2000], j*3);
@@ -40,16 +67,16 @@ for (const [i,id] of ids.slice(0, quick ? 1 : ids.length).entries()) {
     const [ref,out] = versions.map(({worker})=>worker.traceSlice(msg));
     assert.equal(out.emitted,ref.emitted); assert.equal(out.hits,ref.hits);
     assert(out.hits>0 && out.accum.some(v=>v>0),id);
-    assert(Buffer.from(out.accum.buffer).equals(Buffer.from(ref.accum.buffer)),id);
+    assert(out.accum.every(Number.isFinite),id);
+    assert(Buffer.from(out.accum.buffer,out.accum.byteOffset,out.accum.byteLength)
+      .equals(Buffer.from(ref.accum.buffer,ref.accum.byteOffset,ref.accum.byteLength)),id);
     rays += out.emitted; hits += out.hits; slices++;
     for (let j=0;j<n;j++) {
       const x = ((37*j)%101-50)*lens.epSd/50, y = ((11*j)%103-51)*lens.epSd/51;
-      const args = [lens,x,y,0,0,0,1,j%lens.nWl,usePol];
-      const [r,t] = versions.map(({worker})=>worker.traceOneRay(...args));
-      assert.equal(t.status,r.status);
-      if (r.ok) assert.deepEqual(t,r); // position, direction and power, before Float32 storage
-      checks++;
+      checkRay(lens,x,y,0,0,j%lens.nWl,usePol);
+      checkRay(lens,x,y,(j%17-8)/50,(j%19-9)/50,j%lens.nWl,usePol);
     }
   }
 }
-console.log({base,arch:process.arch,rows,rays,hits,slices,checks});
+assert(oblique>0 && accepted<checks);
+console.log({base,arch:process.arch,rows,rays,hits,slices,checks,accepted,oblique});
