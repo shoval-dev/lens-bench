@@ -2921,6 +2921,21 @@ var OPT = (function () {
     }
     return ctx;
   }
+  function spotSeed(di, fi, li) { return 0x5eed + di * 7919 + fi * 104729 + li * 1299709; }
+  // Directly replay a cell of the full stratified grid for GPU validation.
+  function spotSample(ctx, di, fi, li, cell) {
+    var side = Math.max(4, Math.round(Math.sqrt(ctx.R * 4 / Math.PI)));
+    var rnd = mulberry32(spotSeed(di, fi, li) + Math.imul(2 * cell, 0x6D2B79F5));
+    var u = -1 + (Math.floor(cell / side) + rnd()) * 2 / side, v = -1 + (cell % side + rnd()) * 2 / side;
+    if (u * u + v * v > 1) return { status: -1 };
+    var row = ctx.depths[di], f = row.fields[fi], ell = f.ell;
+    if (ell) {
+      var x = (u - ell.cx) / ell.ax, y = (v - ell.cy) / ell.ay;
+      if (x * x + y * y > 1) return { status: -2 };
+    }
+    var hit = spotRay(row.s, f.th, u, v, ctx.lam[li], ctx.ap, f.tab);
+    return { status: hit ? 1 : 0, hit: hit };
+  }
   /* 可选的 Spot 专用批追迹（tools/spot-simd.c）。每个 Worker 独占实例；不依赖 CPU 型号或共享内存。
      沿用 bTable 的面型、折射率和系数；特殊系统和不支持 SIMD 的运行时仍走 batchBind。 */
   function spotSIMD(accel, sys, th, lam, ap, cap) {
@@ -2970,7 +2985,7 @@ var OPT = (function () {
   function spotTrace(ctx, di, fi, li, accel) {
     var row = ctx.depths[di], F = row.fields[fi], lam = ctx.lam[li];
     var side = Math.max(4, Math.round(Math.sqrt(ctx.R * 4 / Math.PI)));
-    var rnd = mulberry32(0x5eed + di * 7919 + fi * 104729 + li * 1299709);
+    var rnd = mulberry32(spotSeed(di, fi, li));
     var cap = side * side, xs = new Float32Array(cap), ys = new Float32Array(cap), n = 0, nIn = 0;
     /* 成批追迹（12-13）：瞳点照原顺序攒 CH 条一批，瞄准仍逐条查表（aimLookup，查不到才逐条瞄准），追迹成批；
        每条光线和逐条的 spotRay 逐位相同，落点按原顺序写进 xs / ys */
@@ -3302,7 +3317,7 @@ var OPT = (function () {
     _cfg: function (o) { if (o.batch !== undefined) BATCH = !!o.batch; if (o.newton !== undefined) ANGN = !!o.newton; return { batch: BATCH, newton: ANGN }; },
     batchBind: batchBind, batchOut: batchOut, launchAp: launchAp, setVigScalar: setVigScalar,
     vigToStop: vigToStop, vigToCodeV: vigToCodeV,
-    spotDiagram: spotDiagram, spotPrepare: spotPrepare, spotTrace: spotTrace, spotStats: spotStats, spotRaster: spotRaster,
+    spotSample: spotSample, spotDiagram: spotDiagram, spotPrepare: spotPrepare, spotTrace: spotTrace, spotStats: spotStats, spotRaster: spotRaster,
     relativeIllumination: relativeIllumination,
     _aimLookup: aimLookup,
     defocusDepths: defocusDepths, axialBlur: axialBlur, hardApertures: hardApertures,
