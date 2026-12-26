@@ -31,6 +31,21 @@ var SPOTGPU = (function () {
           ![st.nIn, st.rays, st.winner].every(Number.isInteger) || st.diam < 0 ||
           st.nIn <= 0 || st.nIn > count || valid > st.nIn || st.rays < valid || st.rays > count * wavelengths ||
           st.winner < 0 || (!st.winner && (valid || st.diam))) reject('统计异常');
+      // A few nanometers of RMS error can flip the integer label. Near a
+      // half-micron boundary, replay just the primary wavelength with the JS
+      // reference. Keep this work out of the reported number of sampled rays.
+      if (Math.abs(st.rms % 1 - 0.5) <= 0.01) {
+        const field = ctx.depths[di].fields[fi], replay = {...ctx, nRays:0};
+        try {
+          opt.spotTrace(replay, di, fi, ctx.priPos);
+          const primary = opt.spotStats(replay, di, fi);
+          if (!Number.isFinite(primary.rms) || Math.abs(st.rms - primary.rms) > 0.05 || primary.T !== st.T) {
+            reject('主波长复核不一致');
+          }
+          st.rms = primary.rms;
+          st.primaryReplayed = true;
+        } finally { field.grids = []; }
+      }
       const tolerance = Math.min(0.05, Math.max(0.001, st.diam * 0.002)); // µm
       function verify(points, offset, li, cell) {
         if (!Number.isInteger(li) || !Number.isInteger(cell) || cell < 0 || cell >= count || li < 0 || li >= ctx.lam.length) reject('抽检索引异常');

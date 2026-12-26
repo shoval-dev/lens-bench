@@ -169,7 +169,7 @@ async function gpuCompare(browser,c) {
       const samples=[];
       for(let j=0;j<(faults||matrixMode?1:repeat);j++) {
         const r=await run(page,c,'gpu');
-        if(faults || c.fallback) {
+        if(faults || c.fallback || (c.allowFallback && r.fallback)) {
           assert(r.fallback && r.engine.startsWith('JavaScript'));
           if(variant==='bad-probe') assert.match(r.fallback,/第 2 行.*抽检位置/);
           if(variant==='stalled-gpu') assert.match(r.fallback,/初始化较慢/);
@@ -191,7 +191,9 @@ async function gpuCompare(browser,c) {
           assert.deepEqual(r.dd,cpu.dd); assert.equal(r.rays,cpu.rays);
           assert(delta.diam<=0.1 && delta.rms<=0.05 && delta.T<=0.0002,JSON.stringify(delta));
         }
-        samples.push({ms:r.ms,first:r.first,prepared:r.prepared,engine:r.engine,refined:r.refined,
+        const primaryReplays=Object.values(r.stats).filter(([s])=>s.primaryReplayed).length;
+        if(variant==='mixed' && c.id==='nikon-z-58mm-f0-95-noct-s') assert.equal(labels,0,'Noct RMS rounded across the JS label boundary');
+        samples.push({ms:r.ms,first:r.first,prepared:r.prepared,engine:r.engine,refined:r.refined,primaryReplays,
           fallback:r.fallback,delta,labels,rays:r.rays,front:r.dd.front});
       }
       times.push({variant,samples}); assert.deepEqual(errors,[]); await page.close();
@@ -206,7 +208,10 @@ async function main() {
     if(flag('gpu')) {
       const workloads=flag('faults')?[small]:flag('matrix')?[{},matrix[1],{id:'zeiss-otus-55mm-f1-4'},
         {id:'canon-ef-50mm-f1-8-stm'},{id:'nikon-z-50mm-f1-8-s'},matrix[3],matrix[0],
-        {...small,id:'sony-fe-8-14mm-f4-g-fisheye-proto',fallback:true}]:[{}];
+        {...small,id:'sony-fe-8-14mm-f4-g-fisheye-proto',fallback:true},
+        {id:'sony-fe-16-35mm-f2-8-gm-ii',R:50000},{id:'nikon-z-58mm-f0-95-noct-s',R:50000},
+        {id:'nikon-z-100-400mm-f4-5-5-6-vr-s',R:50000},
+        ...[50000,300000].map(R=>({id:'sony-fe-600mm-f4-gm-oss',R,allowFallback:true}))]:[{}];
       for(const opts of workloads) await gpuCompare(browser,{...sample,...opts});
       return;
     }
