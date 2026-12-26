@@ -891,6 +891,7 @@ var SHOTGPU = (function () {
         var totalHits = 0;
         var sppDone = 0;
         var lastState = null;
+        var nextPreview = 0, lastFrame = null;
 
         async function readAndResetCounters(encOrNull) {
           var enc = encOrNull || device.createCommandEncoder({ label: 'shot-read-counters' });
@@ -1091,7 +1092,10 @@ var SHOTGPU = (function () {
             }
             cp2.end();
           }
-          endEnc.copyBufferToBuffer(fc.frameLinearBuf, 0, fc.stagingReadBuf, 0, fc.bytes);
+          // 仅 UI 选择限频时跳过中间帧回读。逐层 flush、计数器和最终浮点累加不变。
+          var isFinal = (pIdx + 1 === totalPasses);
+          var readFrame = isFinal || performance.now() >= nextPreview;
+          if (readFrame) endEnc.copyBufferToBuffer(fc.frameLinearBuf, 0, fc.stagingReadBuf, 0, fc.bytes);
           endEnc.copyBufferToBuffer(countersBuf, 0, countersReadBuf, 0, 16);
           device.queue.submit([endEnc.finish()]);
 
@@ -1100,20 +1104,20 @@ var SHOTGPU = (function () {
           var linearRgb = null;
           try {
             await Promise.all([
-              fc.stagingReadBuf.mapAsync(GPUMapMode.READ),
+              readFrame ? fc.stagingReadBuf.mapAsync(GPUMapMode.READ) : null,
               countersReadBuf.mapAsync(GPUMapMode.READ)
             ]);
-            frameMapped = true;
+            frameMapped = readFrame;
             cntMapped = true;
 
             var cntView = new Uint32Array(countersReadBuf.getMappedRange());
             totalEmitted += cntView[0];
             totalHits += cntView[1];
 
-            if (!cancelled && !disposed) {
+            if (!cancelled && !disposed) sppDone = sppAfter;
+            if (readFrame && !cancelled && !disposed) {
               var srcF32 = new Float32Array(fc.stagingReadBuf.getMappedRange(), 0, totalElems);
               linearRgb = new Float32Array(totalElems);
-              sppDone = sppAfter;
               if (sppDone >= targetSpp) {
                 linearRgb.set(srcF32);
               } else {
@@ -1140,8 +1144,8 @@ var SHOTGPU = (function () {
 
           var elapsedMs = performance.now() - tStart;
           var mraysPerSec = elapsedMs > 0 ? (totalEmitted / (elapsedMs * 1000.0)) : 0.0;
-          var isFinal = (pIdx + 1 === totalPasses);
 
+          if (linearRgb) lastFrame = linearRgb;
           lastState = {
             pass: pIdx + 1,
             totalPasses: totalPasses,
@@ -1160,6 +1164,7 @@ var SHOTGPU = (function () {
 
           if (typeof callbacks.onProgress === 'function') {
             callbacks.onProgress(lastState);
+            if (readFrame && opts.previewIntervalMs > 0) nextPreview = performance.now() + opts.previewIntervalMs;
           }
         }
 
@@ -1174,7 +1179,7 @@ var SHOTGPU = (function () {
             hits: totalHits,
             elapsedMs: performance.now() - tStart,
             mraysPerSec: 0,
-            linearRgb: lastState ? lastState.linearRgb : new Float32Array(totalElems),
+            linearRgb: lastFrame || new Float32Array(totalElems),
             outW: outW,
             outH: outH,
             done: false,

@@ -863,10 +863,12 @@ var SHOT_UI = (function () {
         usePol: usePolSnap
       };
 
+      // 不限追迹轮数，只限制中间预览的回读频率；首轮、最终帧始终成图。
+      if (info.type === 'gpu') opts.previewIntervalMs = 150;
       var job = backend.render(packSnap, sceneSnap, opts, {
         onProgress: function (st) {
           if (seq !== S.renderSeq || !S.open || !st) return;
-          handleRenderFrame(st, false);
+          if (!st.done) handleRenderFrame(st, false); // 最终帧由 promise 绘制，不重复做 ISP
         }
       });
       S.activeJob = job;
