@@ -3888,7 +3888,8 @@
         function feed(w) {
           if (next >= tasks.length) return;
           var t = tasks[next++];
-          w.postMessage(Object.assign({ di: t[0], fi: t[1], li: t[2] }, job));
+          // 同一轮的处方只在各子线程的第一格发送。
+          w.postMessage(Object.assign({ di: t[0], fi: t[1], li: t[2] }, next <= pool.n ? job : { run: job.run }));
         }
         pool.ws.forEach(function (w) {
           w.onmessage = function (e) {
@@ -4216,7 +4217,11 @@
     if (m.type === 'done') {
       var dt = (performance.now() - SPOT.t0) / 1000;
       $('spotBadge').textContent = m.engine + ' · ' + m.rays.toLocaleString('en-US') + ' 条 · ' + dt.toFixed(1) + ' s' + (SPOT.stale ? ' · 已过期 · 镜头参数已改' : '');
-      if(m.persistent || SPOT.backend==='gpu'){SPOT.busy=false;$('spotBtn').disabled=false;$('spotStop').disabled=true;$('spotProg').hidden=true;}else spotStop(true);
+      SPOT.busy=false; $('spotBtn').disabled=false; $('spotStop').disabled=true; $('spotProg').hidden=true;
+      // 短时间内连续生成时复用原有 CPU 线程池；空闲后释放，不影响新一轮或 GPU Worker。
+      if (SPOT.backend === 'js') setTimeout(function () {
+        if (SPOT.seq === m.seq && !SPOT.busy && SPOT.backend === 'js') spotStop(true);
+      }, 15000);
     }
   }
   function spotRoleName(r) { return r === 'focus' ? '对焦' : r === 'back' ? '焦后' : '焦前'; }
@@ -4256,15 +4261,15 @@
     if(typeof ImageBitmap!=='undefined'&&acc instanceof ImageBitmap){ctx.drawImage(acc,0,0);acc.close();}
     else {
     // 点列图的亮度：按非零像素亮度的 99 分位归一，再开 0.6 次方——单个落点也看得见，密处到白。
-    var lum = [], i;
-    for (i = 0; i < n; i++) { var v = (acc[i * 3] + acc[i * 3 + 1] + acc[i * 3 + 2]) / 3; if (v > 0) lum.push(v); }
-    lum.sort(function (p, q) { return p - q; });
-    var iq = lum.length ? Math.max(lum[Math.min(lum.length - 1, Math.floor(lum.length * 0.99))], 1e-30) : 1;
+    var lum = new Float64Array(n), count = 0, i;
+    for (i = 0; i < n; i++) { var v = (acc[i * 3] + acc[i * 3 + 1] + acc[i * 3 + 2]) / 3; if (v > 0) lum[count++] = v; }
+    lum.subarray(0, count).sort();
+    var iq = count ? Math.max(lum[Math.floor(count * 0.99)], 1e-30) : 1;
     var img = ctx.createImageData(W, W), D = img.data;
     for (i = 0; i < n; i++) {
       for (var ch = 0; ch < 3; ch++) {
         var q = acc[i * 3 + ch] / iq;
-        D[i * 4 + ch] = Math.round(255 * Math.min(1, Math.pow(Math.max(0, q), 0.6)));
+        D[i * 4 + ch] = q >= 1 ? 255 : q > 0 ? Math.round(255 * Math.pow(q, 0.6)) : 0;
       }
       D[i * 4 + 3] = 255;
     }
