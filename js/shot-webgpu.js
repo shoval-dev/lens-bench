@@ -5,6 +5,8 @@
      - SHOTGPU.create() -> Promise<backend>
        backend.info() -> { type: 'gpu', label: string }
        backend.render(lensPack, sceneData, opts, callbacks) -> { cancel(), promise }
+       opts.previewIntervalMs > 0: intermediate progress (including cancellation)
+       can have linearRgb = null. The first and final passes always carry pixels.
        backend.dispose()
    Requires global `SHOT_GPU_SOURCE` (inlined from src/gpu/shot.wgsl by build.js).
    ============================================================================ */
@@ -891,7 +893,7 @@ var SHOTGPU = (function () {
         var totalHits = 0;
         var sppDone = 0;
         var lastState = null;
-        var nextPreview = 0, lastFrame = null;
+        var previewInterval = Number(opts.previewIntervalMs) || 0, nextPreview = 0;
 
         async function readAndResetCounters(encOrNull) {
           var enc = encOrNull || device.createCommandEncoder({ label: 'shot-read-counters' });
@@ -1094,21 +1096,17 @@ var SHOTGPU = (function () {
           }
           // 仅 UI 选择限频时跳过中间帧回读。逐层 flush、计数器和最终浮点累加不变。
           var isFinal = (pIdx + 1 === totalPasses);
-          var readFrame = isFinal || performance.now() >= nextPreview;
+          var readFrame = isFinal || previewInterval <= 0 || performance.now() >= nextPreview;
           if (readFrame) endEnc.copyBufferToBuffer(fc.frameLinearBuf, 0, fc.stagingReadBuf, 0, fc.bytes);
           endEnc.copyBufferToBuffer(countersBuf, 0, countersReadBuf, 0, 16);
           device.queue.submit([endEnc.finish()]);
 
-          var frameMapped = false;
-          var cntMapped = false;
           var linearRgb = null;
           try {
             await Promise.all([
               readFrame ? fc.stagingReadBuf.mapAsync(GPUMapMode.READ) : null,
               countersReadBuf.mapAsync(GPUMapMode.READ)
             ]);
-            frameMapped = readFrame;
-            cntMapped = true;
 
             var cntView = new Uint32Array(countersReadBuf.getMappedRange());
             totalEmitted += cntView[0];
@@ -1128,12 +1126,11 @@ var SHOTGPU = (function () {
               }
             }
           } finally {
-            if (frameMapped) {
+            // 若一项映射失败，另一项仍可能处于 pending 或 mapped；下一次渲染会复用这些缓冲。
+            if (readFrame) {
               try { fc.stagingReadBuf.unmap(); } catch (e) {}
             }
-            if (cntMapped) {
-              try { countersReadBuf.unmap(); } catch (e) {}
-            }
+            try { countersReadBuf.unmap(); } catch (e) {}
           }
 
           if (cancelled || disposed) break;
@@ -1145,7 +1142,6 @@ var SHOTGPU = (function () {
           var elapsedMs = performance.now() - tStart;
           var mraysPerSec = elapsedMs > 0 ? (totalEmitted / (elapsedMs * 1000.0)) : 0.0;
 
-          if (linearRgb) lastFrame = linearRgb;
           lastState = {
             pass: pIdx + 1,
             totalPasses: totalPasses,
@@ -1164,7 +1160,7 @@ var SHOTGPU = (function () {
 
           if (typeof callbacks.onProgress === 'function') {
             callbacks.onProgress(lastState);
-            if (readFrame && opts.previewIntervalMs > 0) nextPreview = performance.now() + opts.previewIntervalMs;
+            if (readFrame && previewInterval > 0) nextPreview = performance.now() + previewInterval;
           }
         }
 
@@ -1175,11 +1171,12 @@ var SHOTGPU = (function () {
             sppDone: sppDone,
             targetSpp: targetSpp,
             progress: sppDone / targetSpp,
-            emitted: totalEmitted,
-            hits: totalHits,
+            // 只报告最后一轮完整的进度；未回读时不把更早的图像当成本轮结果。
+            emitted: lastState ? lastState.emitted : 0,
+            hits: lastState ? lastState.hits : 0,
             elapsedMs: performance.now() - tStart,
             mraysPerSec: 0,
-            linearRgb: lastFrame || new Float32Array(totalElems),
+            linearRgb: lastState ? lastState.linearRgb : new Float32Array(totalElems),
             outW: outW,
             outH: outH,
             done: false,
