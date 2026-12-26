@@ -1,0 +1,17 @@
+{
+  rev: 'acf1510bf7773b54cdc80e9a75913db7cd4389d6',
+  arch: 'x64',
+  node: 'v24.20.0',
+  endian: 'LE',
+  supported: true,
+  raw: true
+}
+Viltrox { grids: 60, simd: 60, rays: 6005832, valid: 4231784, panels: 12 }
+Catalog: 1097 prescriptions { grids: 2194, simd: 2057, rays: 688784, valid: 625086, panels: 2194 }
+Total {
+  grids: 2261,
+  simd: 2119,
+  rays: 6704537,
+  valid: 4866477,
+  panels: 2213
+}

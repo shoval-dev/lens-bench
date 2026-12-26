@@ -1,0 +1,2 @@
+161.0.8219.4 site
+OK:  JavaScript ×7 线程 + Wasm SIMD -> WebGPU（单精度） -> JavaScript ×7 线程 + Wasm SIMD 160872 160872

@@ -1,0 +1,10 @@
+{
+  rev: 'acf1510bf7773b54cdc80e9a75913db7cd4389d6',
+  arch: 'x64',
+  node: 'v24.20.0',
+  endian: 'LE',
+  supported: false,
+  raw: true
+}
+Viltrox { grids: 60, simd: 0, rays: 31851, valid: 22459, panels: 12 }
+Total { grids: 67, simd: 0, rays: 41772, valid: 32066, panels: 19 }

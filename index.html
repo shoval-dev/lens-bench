@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>点列图性能对比 · Lens Bench</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script defer src="revisions.js"></script>
+<script defer src="bench.js"></script>
+</head>
+<body>
+<header><nav><div class="logo"><img src="mark.svg" width="31" height="31" alt="">Lens Bench <span>/</span> <small>性能实验室</small></div>
+<div class="links"><a href="https://github.com/shoval-dev/lens-bench/blob/gh-pages/RESULTS.md">实测报告 ↗</a><a href="https://github.com/shoval-dev/lens-bench/tree/spot-performance">源码 ↗</a></div></nav></header>
+<main>
+<section class="hero">
+  <div><div class="kicker">SPOT DIAGRAM &nbsp; / &nbsp; CPU BENCHMARK</div>
+  <h1>点列图性能对比</h1>
+  <p>用同一份镜头处方，比较原版、纯 JS 优化与可选的 Wasm SIMD。<br>逐格核对数值和图像，所有计算都在本机完成。</p></div>
+  <svg class="optics" viewBox="0 0 345 136" fill="none" aria-hidden="true">
+    <defs><pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".75" fill="#c9d6e5"/></pattern></defs>
+    <rect width="345" height="136" fill="url(#dots)"/>
+    <g stroke="#8095ad" stroke-dasharray="4 4"><path d="M6 68H333M297 19V116"/></g>
+    <g fill="#e1edf9" stroke="#51739b" stroke-width="1.4">
+      <path d="M91 12Q54 68 91 124H105Q120 68 105 12Z"/><path d="M121 22Q135 68 121 114H143Q128 68 143 22Z"/>
+      <path d="M174 28Q150 68 174 108H184V28Z"/><path d="M193 28V108H205Q230 68 205 28Z"/></g>
+    <g stroke-width="1.4" stroke-linejoin="round"><path stroke="#1663c7" d="M12 25H84L108 31 124 36 139 34 171 38 184 42 194 43 212 48 297 68 333 76M12 111H84L108 105 124 100 139 102 171 98 184 94 194 93 212 88 297 68 333 60"/>
+    <path stroke="#159082" d="M12 46H75L112 50 127 52 137 51 165 52 184 55 193 55 216 58 297 68 333 72M12 90H75L112 86 127 84 137 85 165 84 184 81 193 81 216 78 297 68 333 64"/></g>
+    <circle cx="297" cy="68" r="10" stroke="#1966c8"/><circle cx="297" cy="68" r="3.5" fill="#1966c8"/>
+  </svg>
+</section>
+<section class="card setup" aria-label="测试参数">
+  <div class="caps" id="caps"></div>
+  <div class="form">
+    <label>测试场景<select id="scenario">
+      <option value="standard">标准 · Viltrox AF 35mm F1.2 LAB</option>
+      <option value="quick">快速 · Viltrox AF 35mm F1.2 LAB</option>
+      <option value="near">近摄 1 m · Viltrox AF 35mm F1.2 LAB</option>
+      <option value="sony">广角 · Sony FE 12–24mm F2.8 GM</option>
+      <option value="heavy">高负载 · Viltrox AF 35mm F1.2 LAB</option>
+    </select></label>
+    <label>轮数<select id="rounds"><option value="1">1 轮 · 试跑</option><option value="2" selected>2 轮 · 正反序</option><option value="6">6 轮 · 均衡顺序</option></select></label>
+    <label>加速模块<select id="mode"><option value="auto">自动检测</option><option value="fallback">模拟无 Wasm</option></select></label>
+    <button type="button" id="start"><span>▶</span> 开始对比</button>
+  </div>
+  <div class="settings" id="settings"></div>
+  <div class="track"><div id="progress"></div></div>
+  <div class="status"><span id="status" role="status">准备就绪。测试时请保持此页面在前台。</span><span id="count"></span></div>
+  <noscript>需要启用 JavaScript 才能运行测试。</noscript>
+</section>
+<section class="results" aria-labelledby="heading">
+  <div class="heading"><h2 id="heading">本机结果</h2><button id="download" type="button" disabled>↓ 导出 JSON</button></div>
+  <div class="card">
+    <div class="row titles"><span>版本 / 提交</span><span>首次耗时</span><span>重复耗时</span><span>数值</span><span>像素</span></div>
+    <div id="rows"></div>
+    <div id="summary">每版每轮在新页面中连续生成两次。耗时取中位数，倍数相对原版，越大越快。</div>
+  </div>
+  <details id="samples" hidden><summary>查看每次耗时与实际引擎</summary><div id="sampleList"></div></details>
+  <details id="panels" hidden><summary id="previewLabel">查看原版点列图</summary><div id="preview"></div></details>
+</section>
+<section class="methods">
+  <h2>如何解读结果</h2>
+  <details><summary>比较的是哪三份代码？</summary><p>原版固定在上游 acf1510。纯 JS 只复用 CPU 线程池、减少消息复制并优化亮度映射，不加载 Wasm。第三版再加入由 <a href="https://github.com/shoval-dev/lens-bench/blob/spot-performance/tools/spot-simd.c">C 源码</a>编译的 2,650 字节 f64x2 模块。浏览器不需要安装编译器或插件。这里没有改动或测试 WebGPU。</p></details>
+  <details><summary>如何判断 SIMD 真的运行了？</summary><p>顶部探测只代表当前环境能否验证 SIMD 指令。第三行根据每次计算完成时 Worker 返回的引擎标记，报告实际执行过 SIMD 的次数，不代表每条光线都用了 SIMD。缺少模块、无法编译或部分面型不适用时可回退到 JS。选择“模拟无 Wasm”会仅在第三版的测试页面中屏蔽 WebAssembly 入口。</p></details>
+  <details><summary>数值和像素一致能说明什么？</summary><p>每次都与本次测试的第一份原版输出对照，比较总光线数、物距、逐格直径、RMS、透过率、中心和比例尺，并分别比较每张画布的 RGBA SHA-256。像素包括文字，浏览器的画布隐私保护也可能造成差异。本页不读取每条光线的中间值；舍入前双精度逐点检查见<a href="https://github.com/shoval-dev/lens-bench/blob/gh-pages/RESULTS.md">复测报告</a>。一致不等于实物测量准确。</p></details>
+  <details><summary>计时包括什么？</summary><p>三个版本串行运行。从点击生成到收到 done，包含 Worker 准备、必要的模块请求、追迹、统计和各格绘制，不含页面初载、最终屏幕合成和校验。首次指新页面的第一次生成，浏览器缓存未清空。重复指该页面的第二次生成。多轮轮换顺序以减轻先后影响；建议关闭其他高负载任务，手机先试快速场景。详细数据仅在手动导出时保存，不会自动上传。</p></details>
+</section>
+<footer><a href="https://github.com/anvcor/lens-bench">原作 · anvcor/lens-bench</a><span>独立测试页 · 非上游站点</span><a href="https://github.com/shoval-dev/lens-bench/tree/gh-pages">测试页源码 · GPL-3.0</a></footer>
+</main>
+</body></html>
