@@ -614,6 +614,24 @@
     if (MTFW.st !== 'ready' || tasks.length < 2) { mtfSync(b); return; }
     try { jobs.forEach(function (jb) { jb.pk = OPT.sysPack(jb.sys, jb.opt); }); }
     catch (err) { mtfNote('系统打包失败（' + err.message + '）——这一批在主线程单线程算'); mtfSync(b); return; }
+    // 仅改光路图显示时复用上一次已完成的主页面 MTF。用发给 Worker 的实际输入做快照，
+    // 包括折射率表、渐晕和全部视场；只排除四项绘图参数。显式重算、对比页不命中。
+    if (slot === 'main' && jobs.length === 1) {
+      var o = jobs[0].opt;
+      var input = Object.assign({}, o, { colorBy: null, nRayViz: null, nFieldViz: null, fieldsViz: null });
+      b.key = JSON.stringify([jobs[0].pk, input], function (k, v) {
+        // JSON 默认会把无穷物距等写成 null、-0 写成 0。
+        if (typeof v === 'string') return 's:' + v;
+        if (v === undefined) return 'undefined';
+        if (typeof v !== 'number') return v;
+        return Object.is(v, -0) ? '-0' : isFinite(v) ? v : String(v);
+      });
+      if (last && last.mtfKey === b.key && (last.opt.colorBy !== o.colorBy ||
+          last.opt.nRayViz !== o.nRayViz || last.opt.nFieldViz !== o.nFieldViz)) {
+        done([last.mtf], { reused: true, key: b.key, threads: 0, ms: performance.now() - b.t0 });
+        return;
+      }
+    }
     try { mtfGrow(Math.min(MTF_THREADS, tasks.length)); }
     catch (err) { mtfOff('建不了 Worker：' + err.message); mtfSync(b); return; }
     b.left = tasks.length;
@@ -658,7 +676,7 @@
     b.done(b.jobs.map(function (jb) {
       // 同 OPT.mtfVsField 的返回：rows / fields / rays / aiming / mode
       return { rows: jb.rows, fields: jb.fields, rays: jb.rays, aiming: jb.sys.aiming, mode: jb.opt.mtfMode === 'diff' ? 'diff' : 'geo' };
-    }), { threads: Object.keys(b.used).length, ms: performance.now() - b.t0 });
+    }), { key: b.key, threads: Object.keys(b.used).length, ms: performance.now() - b.t0 });
   }
 
   /* ================= 主计算 ================= */
@@ -780,7 +798,7 @@
         if (pvm > st.ngrid / 3)
           msgs.push('波前 PV 达 ' + pvm.toFixed(0) + ' λ，超出 ' + st.ngrid + '² 瞳网格的相位取样能力，衍射 MTF 可能失真——请调大瞳面网格或改用几何模式。');
       }
-      last = { sys: sys, mtf: mtf, lay: lay, aber: aber, fan: fan, ri: ri, opt: opt, st: st, dt: dt, surfaces: p.surfaces };
+      last = { sys: sys, mtf: mtf, mtfKey: info.key, lay: lay, aber: aber, fan: fan, ri: ri, opt: opt, st: st, dt: dt, surfaces: p.surfaces };
       syncSdHints();
       spotStale();
       // MTF 在 Worker 里算的时候别处直接显示过的提示（导出成功、读文件出错…）不能被这次的提示盖掉
@@ -794,10 +812,10 @@
       renderRI();
       renderFan();
       renderDataTable();
-      var thr = info.threads > 1 ? 'JS ×' + info.threads + ' 线程' : 'JS 单线程';
-      $('perfBadge').textContent = (mtf.mode === 'diff' ? '衍射 · ' : '几何 · ') + mtf.rays.toLocaleString('en-US') + ' 条' + (mtf.aiming ? '（瞄准）' : '') + ' · ' + dt.toFixed(0) + ' ms';
+      var thr = info.reused ? '复用上次结果' : info.threads > 1 ? 'JS ×' + info.threads + ' 线程' : 'JS 单线程';
+      $('perfBadge').textContent = (mtf.mode === 'diff' ? '衍射 · ' : '几何 · ') + (info.reused ? '复用 ' : '') + mtf.rays.toLocaleString('en-US') + ' 条' + (mtf.aiming ? '（瞄准）' : '') + ' · ' + dt.toFixed(0) + ' ms';
       $('perfBadge').title = 'MTF ' + thr + (info.threads > 1 ? '（按视场分给 Worker）' : '') + '；时间含光路图、像差、扇面';
-      $('stPerf').textContent = '追迹 ' + mtf.rays.toLocaleString('en-US') + ' 条 · ' + dt.toFixed(0) + ' ms · ' + thr;
+      $('stPerf').textContent = (info.reused ? '复用 ' : '追迹 ') + mtf.rays.toLocaleString('en-US') + ' 条 · ' + dt.toFixed(0) + ' ms · ' + thr;
       if (SCHED) $('perfBadge').textContent = '计算中…';         // 画的是上一次的，新的一次已经排上了
       syncVigBtn();
       syncZoomUI();
