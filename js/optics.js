@@ -1646,6 +1646,13 @@ var OPT = (function () {
     return pts;
   }
 
+  // 仅缓存 MTF 内部只读的网格，不能复用公开的 pupilGrid 返回值。
+  var mtfGridN, mtfGridPts;
+  function mtfGrid(n) {
+    if (!mtfGridPts || mtfGridN !== n) { mtfGridPts = pupilGrid(n); mtfGridN = n; }
+    return mtfGridPts;
+  }
+
   /* ---------- 波前双线性取样（等效椭圆瞳内的归一化坐标 u,v ∈ 单位圆）---------- */
   function wAt(Wd, N, u, v) {
     if (u * u + v * v > 1) return null;
@@ -1657,6 +1664,9 @@ var OPT = (function () {
         return (1 - a) * (1 - b) * Wd.w[k00] + a * (1 - b) * Wd.w[k10] +
                (1 - a) * b * Wd.w[k01] + a * b * Wd.w[k11];
     }
+    return wEdge(Wd, N, i0, j0, a, b);
+  }
+  function wEdge(Wd, N, i0, j0, a, b) {
     // 瞳缘 2×2 模板不完整时，用可用角点做权重归一化的双线性。
     // 原来退回最近邻，会把最多半格的坐标误差当成波前差 —— PV 大的视场上足以造成
     // 几个弧度的相位噪声，正是 MTF-视场曲线抖动的主因。
@@ -1716,8 +1726,8 @@ var OPT = (function () {
   }
 
   function mtfVsField(sys, opt) {
-    var N = opt.nGrid, grid = pupilGrid(N), h = sys.epd / 2;
     var diff = opt.mtfMode === 'diff';
+    var N = opt.nGrid, grid = diff ? null : mtfGrid(N);
     var fields = mtfFieldList(opt), nF = fields.length;
     var freqs = opt.freqs, wl = opt.lambdas;
     var useAim = sys.aiming, hs = useAim ? sys.surfaces[sys.stopIdx].sd : 0;
@@ -1802,7 +1812,7 @@ var OPT = (function () {
           }
         G = 1 + Math.min(sMax, 1.05) + 2 / N;
         NN = Math.max(N, Math.round(N * G));        // 采样密度保持不变
-        gridF = pupilGrid(NN);
+        gridF = mtfGrid(NN);
       }
       var rIn = 1 / (G * G);                        // 瞳在网格坐标里的半径平方
       var xs = [], ys = [], ws = [], sumW = 0, cx = 0, cyc = 0, nTraced = 0, nHit = 0;
