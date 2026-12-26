@@ -31,4 +31,4 @@ python -m http.server 8731 --bind 127.0.0.1
 
 ## 第三阶段 · Spot WebGPU
 
-[混合精度三路对照](https://shoval-dev.github.io/lens-bench/gpu.html) · [独立报告](GPU.md) · [新版演示](https://shoval-dev.github.io/lens-bench/runs/preview.html) · [V2 演示](https://shoval-dev.github.io/lens-bench/runs/preview-v2.html)。依次运行 `python fixtures.py .`、`python imaging.py .`、`python gpu.py .`。V1 CPU 与 V2 实拍 / MTF 对照仍指向原有提交，混合精度对照及新版演示取自 `c1a18e7`。V2 原提交通过 `spot-performance-v2` 标签保留，重新导出需要本地具备这些 Git 对象。
+[混合精度三路对照](https://shoval-dev.github.io/lens-bench/gpu.html) · [独立报告](GPU.md) · [新版演示](https://shoval-dev.github.io/lens-bench/runs/preview.html) · [V2 演示](https://shoval-dev.github.io/lens-bench/runs/preview-v2.html)。依次运行 `python fixtures.py .`、`python imaging.py .`、`python gpu.py .`。V1 CPU 与 V2 实拍 / MTF 对照仍指向原有提交，混合精度对照及新版演示取自 `9cff978`。V2 原提交通过 `spot-performance-v2` 标签保留，重新导出需要本地具备这些 Git 对象。

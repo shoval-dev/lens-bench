@@ -7,7 +7,7 @@
 <title>WebGPU 点列图精度与性能 · Lens Bench</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<script defer src="gpu.js?v=c1a18e7"></script>
+<script defer src="gpu.js?v=9cff978"></script>
 </head>
 <body>
 <header><nav><div class="logo"><img src="mark.svg" width="31" height="31" alt="">Lens Bench <span>/</span> <small>性能实验室</small></div>
@@ -59,7 +59,7 @@
 </section>
 <section class="methods">
   <h2>如何解读结果</h2>
-  <details open><summary>哪些步骤用了双精度？</summary><p>混合版用 CPU 双精度搜索物距、建立瞄准表，再用 GPU 单精度批量追迹。临界光线在统计和成图前由 CPU 重新追迹，仍以 FP32 写回。CPU 合并统计量，抽检 8×8 个格点并复核外径候选。复核失败会整张回退。这里没有把 GPU 当作原生 FP64，也不测试实拍渲染。</p></details>
+  <details open><summary>哪些步骤用了双精度？</summary><p>混合版用 CPU 双精度搜索物距、建立瞄准表，再用 GPU 单精度批量追迹。临界光线在统计和成图前由 CPU 重新追迹，仍以 FP32 写回。CPU 合并统计量，抽检 8×8 个格点并复核外径候选。接近整数显示分界的 RMS 另用原版 JS 重算主波长。复核失败会整张回退。这里没有把 GPU 当作原生 FP64，也不测试实拍渲染。</p></details>
   <details><summary>读数一致等于光线完全一致吗？</summary><p>不是。读数差异按界面显示的精度统计：D、RMS 取整数微米，T 保留两位。原始数值的最大绝对差另列；导出 JSON 可查看每格结果。未检查每条光线或像素，不代表实物测量。</p></details>
   <details><summary>如何计时？</summary><p>先跑原版 JS，再交替运行两套 GPU。计时从点击生成到 Worker 返回 done，包括初始化、光学准备、计算和逐格提交，不含页面初载或最终屏幕合成。首次不是清空驱动缓存后的首次。请保持页面前台；所有数据只在本地计算。</p><p><a href="https://github.com/shoval-dev/lens-bench/blob/gh-pages/GPU.md">复测报告和原始记录</a> · <a href="runs/preview-v2.html">上一版演示</a></p></details>
 </section>

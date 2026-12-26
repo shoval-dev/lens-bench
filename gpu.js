@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const base = 'acf1510bf7773b54cdc80e9a75913db7cd4389d6';
-const rev = 'c1a18e7cda75ff6bed436e0810a20a6d2c1611d1';
+const rev = '9cff978252d22055ee5d3545733a8b28550d72bd';
 const names = ['原版 JS','原版 WebGPU','混合精度 WebGPU'];
 const standard = {id:'viltrox-af-35mm-f1-2-lab',R:100000,nf:6,px:400,wl:'all',um:600};
 const quick = {...standard,R:20000,nf:4,px:320,wl:'pri'};
@@ -42,7 +42,7 @@ function update() {
   const mixed=groups[2].filter(s=>!s.fallback);
   if (mixed.length) {
     const d=k=>Math.max(...mixed.map(s=>s.delta[k])).toPrecision(4);
-    $('summary').textContent=`混合版相对原版 JS 最大绝对差：外径 ${d('diam')} µm，RMS ${d('rms')} µm，T ${d('T')}。复算光线为每次生成的中位数，不含例行抽检。`;
+    $('summary').textContent=`混合版相对原版 JS 最大绝对差：外径 ${d('diam')} µm，RMS ${d('rms')} µm，T ${d('T')}。复算光线为每次临界光线的中位数；另有 ${mixed.reduce((n,s)=>n+s.primaryReplays,0)} 格复算了主波长。`;
   } else if(groups[2].length) $('summary').textContent='混合版全部回退到 CPU，无有效 GPU 成绩。原因见逐次记录。';
 }
 function stop(message) {
@@ -109,6 +109,7 @@ async function open(job,i,c) {
 }
 function record(s) {
   const ref=report.samples[0]||s;
+  s.primaryReplays=s.stats.filter(st=>st.primaryReplayed).length;
   s.delta={diam:0,rms:0,T:0}; s.differences=0;
   s.stats.forEach((x,i)=>{
     for(const k of Object.keys(s.delta)) {

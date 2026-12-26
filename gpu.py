@@ -6,7 +6,7 @@ from pathlib import Path
 
 site = Path(__file__).resolve().parent
 runs = site / 'runs'
-rev = 'c1a18e7cda75ff6bed436e0810a20a6d2c1611d1'
+rev = '9cff978252d22055ee5d3545733a8b28550d72bd'
 key = rev[:7]
 
 
@@ -23,7 +23,12 @@ for path in git('ls-tree', '-r', '--name-only', rev, 'js').decode().splitlines()
     blob = git('show', rev + ':' + path)
     if (runs / path).exists() and (runs / path).read_bytes() == blob:
         continue
-    # Share unchanged JS with the earlier release, but keep Wasm next to optics.js.
+    # Pin byte-identical assets to the earlier fixtures. Wasm resolves relative to optics.js.
+    prior = 'gpu-c1a18e7/' + path
+    if (runs / prior).exists() and (runs / prior).read_bytes() == blob:
+        if path.endswith('.js'):
+            html = html.replace(f'src="{path}"', f'src="{prior}"')
+        continue
     previous = 'imaging-f376b1b/' + path
     target = 'gpu-' + key + '/' + path
     if path.endswith('.js') and (runs / previous).exists() and (runs / previous).read_bytes() == blob:
