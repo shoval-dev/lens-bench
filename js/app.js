@@ -595,10 +595,25 @@
     delete MTFW.live[slot];
     MTFW.q = MTFW.q.filter(function (t) { return t.b !== b; });
   }
+  // 用发给 Worker 的实际输入做快照，包含折射率、渐晕和全部视场，只排除光路图显示参数。
+  // 只复用上一次已完成的主页面 MTF。显式重算、对比页和无法生成快照的输入不命中。
+  function mtfInputKey(job) {
+    var o = job.opt;
+    try {
+      var input = Object.assign({}, o, { colorBy: null, nRayViz: null, nFieldViz: null, fieldsViz: null });
+      return JSON.stringify([job.pk, input], function (k, v) {
+        // JSON 默认会把无穷物距等写成 null、-0 写成 0。
+        if (typeof v === 'string') return 's:' + v;
+        if (v === undefined) return 'undefined';
+        if (typeof v !== 'number') return v;
+        return Object.is(v, -0) ? '-0' : isFinite(v) ? v : String(v);
+      });
+    } catch (_) { return null; }
+  }
   function mtfSync(b) {
     var t0 = performance.now();
     var res = b.jobs.map(function (jb) { return OPT.mtfVsField(jb.sys, jb.opt); });
-    b.done(res, { threads: 1, ms: performance.now() - t0 });
+    b.done(res, { key: b.key, threads: 1, ms: performance.now() - t0 });
   }
   /* 算一批：jobs = [{ sys, opt }…]（对比页两颗一起），done(结果数组, { threads, ms })，结果和 OPT.mtfVsField 的返回一模一样。
      走主线程时 done 当场同步调用；多线程时等最后一个视场回来再调，被同一个槽的新一批顶掉就不调 */
@@ -611,27 +626,26 @@
       jb.fields.forEach(function (th, i) { tasks.push({ b: b, j: j, i: i, th: th }); });
     });
     if (MTFW.st === 'idle') mtfWarm();
-    if (MTFW.st !== 'ready' || tasks.length < 2) { mtfSync(b); return; }
-    try { jobs.forEach(function (jb) { jb.pk = OPT.sysPack(jb.sys, jb.opt); }); }
-    catch (err) { mtfNote('系统打包失败（' + err.message + '）——这一批在主线程单线程算'); mtfSync(b); return; }
-    // 仅改光路图显示时复用上一次已完成的主页面 MTF。用发给 Worker 的实际输入做快照，
-    // 包括折射率表、渐晕和全部视场；只排除四项绘图参数。显式重算、对比页不命中。
-    if (slot === 'main' && jobs.length === 1) {
+    var parallel = MTFW.st === 'ready' && tasks.length >= 2;
+    var main = slot === 'main' && jobs.length === 1;
+    // 首次计算时 Worker 可能还没就绪；同步结果也用同一个输入快照。
+    if (parallel || main) {
+      try { jobs.forEach(function (jb) { jb.pk = OPT.sysPack(jb.sys, jb.opt); }); }
+      catch (err) {
+        if (parallel) mtfNote('系统打包失败（' + err.message + '）——这一批在主线程单线程算');
+        mtfSync(b); return;
+      }
+    }
+    if (main) {
       var o = jobs[0].opt;
-      var input = Object.assign({}, o, { colorBy: null, nRayViz: null, nFieldViz: null, fieldsViz: null });
-      b.key = JSON.stringify([jobs[0].pk, input], function (k, v) {
-        // JSON 默认会把无穷物距等写成 null、-0 写成 0。
-        if (typeof v === 'string') return 's:' + v;
-        if (v === undefined) return 'undefined';
-        if (typeof v !== 'number') return v;
-        return Object.is(v, -0) ? '-0' : isFinite(v) ? v : String(v);
-      });
-      if (last && last.mtfKey === b.key && (last.opt.colorBy !== o.colorBy ||
+      b.key = mtfInputKey(jobs[0]);
+      if (b.key && last && last.mtfKey === b.key && (last.opt.colorBy !== o.colorBy ||
           last.opt.nRayViz !== o.nRayViz || last.opt.nFieldViz !== o.nFieldViz)) {
         done([last.mtf], { reused: true, key: b.key, threads: 0, ms: performance.now() - b.t0 });
         return;
       }
     }
+    if (!parallel) { mtfSync(b); return; }
     try { mtfGrow(Math.min(MTF_THREADS, tasks.length)); }
     catch (err) { mtfOff('建不了 Worker：' + err.message); mtfSync(b); return; }
     b.left = tasks.length;
@@ -3871,7 +3885,7 @@
      Worker 逐格追迹、逐格铺成辐照度图发回来，进度条按步数走，格子算完一格画一格。 */
   var SPOT = { worker: null, prep: null, meta: null, t0: 0, seq: 0, hasImg: false, busy:false, backend:null, workerGeneration:0, loading:null };
   function spotWorkerMain() {
-    var gpuPromise = null, gpuReady = false, binary = null;
+    var gpuPromise = null, gpuReady = false, simdRequested = false, simdBytes = null;
     function gpuBackend() {
       if (!gpuPromise) {
         gpuPromise = SPOTGPU.create(OPT).then(function (backend) {
@@ -3942,10 +3956,13 @@
       var backend = OPT, engine = 'JavaScript', persistent = m.backend === 'gpu';
       send({type:'phase',phase:persistent?(gpuReady?'复用 GPU 计算设备…':'等待 GPU 着色器编译…'):'准备光学系统…'});
       if (persistent) { backend = await gpuBackend(); engine = 'WebGPU（单精度）'; }
-      // 下载与光学准备重叠；可选模块缺失或网络慢时，不阻塞原来的 JS 追迹。
-      if (m.simdUrl && !binary && typeof fetch === 'function') binary = fetch(m.simdUrl).then(function (r) {
-        return r.ok ? r.arrayBuffer() : null;
-      }).catch(function () { return null; });
+      // 下载与光学准备重叠。只有首次请求最多额外等 100 ms；迟到的模块留给下次用。
+      var download;
+      if (m.simdUrl && !simdRequested && typeof fetch === 'function') {
+        simdRequested = true;
+        download = fetch(m.simdUrl).then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+          .then(function (bytes) { simdBytes = bytes; }).catch(function () {});
+      }
       try {
       send({type:'phase',phase:'搜索焦前 / 焦后物距…'});
       var p = OPT.parsePrescription(m.tx);
@@ -3993,9 +4010,8 @@
           ctx.depths[di].fields[fi].grids = [];              // 铺完就释放
         }
       };
-      var accel = { bytes: binary && await Promise.race([
-        binary, new Promise(function (resolve) { setTimeout(resolve, 100, null); })
-      ]) };
+      if (download) await Promise.race([download, new Promise(function (resolve) { setTimeout(resolve, 100); })]);
+      var accel = { bytes: m.simdUrl && simdBytes };
       var pool = m.threads > 1 && m.subSrc && typeof Worker !== 'undefined' ? cpuPool(m.subSrc, m.threads) : null;
       if (pool) {
         // 每格（物距 × 视场 × 波长）的随机种子只跟格子编号有关，分给哪个线程、谁先算完都不影响结果——和单线程逐位相同
